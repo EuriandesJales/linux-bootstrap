@@ -1,0 +1,40 @@
+# Flathub e aplicativos em Flatpak, sempre na conta do usuário (--user).
+# shellcheck shell=bash
+
+FLATHUB_URL=https://dl.flathub.org/repo/flathub.flatpakrepo
+FLATPAKS=()
+
+flathub_pronto() { tem flatpak && flatpak remotes --user --columns=name 2>/dev/null | grep -qx flathub; }
+
+prepara_flathub() {
+    instala flatpak || return 1
+    flathub_pronto || roda flatpak remote-add --user --if-not-exists flathub "$FLATHUB_URL"
+}
+
+# Vale também o que estiver instalado para o sistema todo.
+flatpak_tem() { tem flatpak && flatpak info "$1" >/dev/null 2>&1; }
+
+flatpak_instala() {
+    prepara_flathub && _flatpak_install "$1" && flatpak_nvidia
+}
+_flatpak_install() { roda flatpak install --user --noninteractive -y flathub "$1"; }
+
+# Com o driver da NVIDIA, os aplicativos só têm aceleração com a extensão da mesma versão.
+flatpak_nvidia() {
+    tem nvidia-smi || return 0
+    local versao tipo
+    versao=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader 2>/dev/null | head -n 1 | tr -d '[:space:]')
+    [ -n "$versao" ] || return 0
+    for tipo in GL GL32; do
+        flatpak_tem "org.freedesktop.Platform.$tipo.nvidia-${versao//./-}" ||
+            _flatpak_install "org.freedesktop.Platform.$tipo.nvidia-${versao//./-}" ||
+            anota "não achei a extensão $tipo do driver NVIDIA $versao no Flathub; jogos podem ficar sem aceleração."
+    done
+    anota "Depois de cada atualização do driver NVIDIA, rode: flatpak update"
+}
+
+# item_flatpak NOME ID: declara o item NOME, que instala o aplicativo ID.
+item_flatpak() {
+    FLATPAKS+=("$2")
+    eval "item_$1_ok() { flatpak_tem $2; }; item_$1() { flatpak_instala $2; }"
+}

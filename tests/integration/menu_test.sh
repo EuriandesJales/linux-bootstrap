@@ -1,0 +1,86 @@
+# O menu num computador recém-instalado: openSUSE, Ubuntu e Arch, com um usuário comum e sudo.
+. /src/tests/lib/integra.sh
+
+lista_pacotes() {
+    if command -v rpm >/dev/null && ! command -v dpkg >/dev/null; then
+        rpm -qa | sort
+    elif command -v pacman >/dev/null; then
+        pacman -Q
+    else
+        dpkg-query -W -f '${Package} ${Version}\n'
+    fi
+}
+
+como_ana() { sudo -u ana --preserve-env HOME=/home/ana LANG=C.UTF-8 bash -c "cd && $1"; }
+menu() { como_ana "repo/bootstrap.sh $*"; }
+
+test_prepara() {
+    if command -v zypper >/dev/null; then
+        zypper --non-interactive --gpg-auto-import-keys refresh && zypper --non-interactive install --no-recommends sudo util-linux
+    elif command -v pacman >/dev/null; then
+        grep -q '^\[multilib\]' /etc/pacman.conf || touch /tmp/sem-multilib
+        pacman -Syu --noconfirm --needed sudo
+    else
+        apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y sudo
+    fi || _falha "preparação falhou"
+    useradd -m -s /bin/bash ana
+    echo 'Defaults env_keep += "https_proxy HTTPS_PROXY no_proxy NO_PROXY SSL_CERT_FILE"' >/etc/sudoers.d/ana
+    echo 'ana ALL=(ALL) NOPASSWD: ALL' >>/etc/sudoers.d/ana
+    cp -r /src /home/ana/repo && chown -R ana /home/ana/repo
+}
+
+test_cancel_changes_nothing() {
+    # Com o whiptail presente, Esc na primeira tela não muda nada.
+    como_ana '. repo/bootstrap.sh; confere_maquina; pkg_atualiza; pkg_instala $(pkg_nome whiptail)' || _falha "sem whiptail"
+    lista_pacotes >/tmp/antes
+    # O whiptail descarta o que for digitado antes de a tela abrir.
+    : >/tmp/tela
+    {
+        for _ in $(seq 60); do
+            grep -aq Cancelar /tmp/tela && break
+            sleep 0.5
+        done
+        sleep 1
+        printf '\033'
+        sleep 3
+    } | como_ana 'TERM=xterm timeout 40 script -qec repo/bootstrap.sh /dev/null' >/tmp/tela || _falha "status $?" "$(tail -c 600 /tmp/tela)"
+    grep -aq 'Sistema base' /tmp/tela || _falha "o menu não abriu" "$(tail -c 600 /tmp/tela)"
+    grep -aq cancelado /tmp/tela || _falha "não cancelou" "$(tail -c 600 /tmp/tela)"
+    lista_pacotes | cmp - /tmp/antes || _falha "algo foi instalado"
+    assert_no_file /home/ana/.local/state
+}
+
+test_base_installs() {
+    menu --secoes=base --yes || _falha "status $?" "$(tail -n 25 /home/ana/.local/state/linux-bootstrap/*.log)"
+    for c in git curl wget gcc make zsh tmux micro alacritty fastfetch flatpak uv tldr ipython; do
+        como_ana "PATH=\$HOME/.local/bin:\$PATH; command -v $c" || _falha "falta $c"
+    done
+}
+
+test_second_run_changes_nothing() {
+    lista_pacotes >/tmp/antes
+    menu --secoes=base --yes >/tmp/segunda || _falha "status $?"
+    assert_eq 10 "$(grep -c 'já pronto' /tmp/segunda)"
+    lista_pacotes | cmp - /tmp/antes || _falha "pacotes mudaram"
+}
+
+test_all_flatpak_ids_exist() {
+    como_ana '. repo/bootstrap.sh; confere_maquina && carrega_secoes || exit 1
+        for id in "${FLATPAKS[@]}"; do flatpak remote-info --user flathub "$id" >/dev/null 2>&1 || { echo "não existe: $id"; r=1; }; done
+        echo "${#FLATPAKS[@]} aplicativos"; exit ${r:-0}' || _falha "ID errado no Flathub"
+}
+
+# Todos os nomes de pacote de distros/ existem. Só o wine pode faltar.
+test_all_package_names_exist() {
+    como_ana '. repo/bootstrap.sh; confere_maquina || exit 1
+        [ "$DISTRO" != arch ] || PACOTES_GENERICOS=${PACOTES_GENERICOS/libs32/}
+        for g in $PACOTES_GENERICOS; do for n in $(pkg_nome $g); do
+            case $n in *:i386) n=${n%:*} ;; esac
+            n=$(_resolve "$n"); pkg_disponivel "$n" || pkg_tem "$n" || case "$n" in
+                wine) echo "sem wine" ;; fastfetch) [ "$DISTRO" = ubuntu ] ;; *) false ;;
+            esac || { echo "não existe: $n"; r=1; }
+        done; done; exit ${r:-0}' || _falha "nome de pacote errado"
+}
+
+executa test_prepara test_cancel_changes_nothing test_base_installs test_second_run_changes_nothing \
+    test_all_flatpak_ids_exist test_all_package_names_exist

@@ -5,10 +5,13 @@ set -u
 
 BOOTSTRAP_DIR=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
 export LOG_PASTA=linux-bootstrap
-for _arquivo in devbox/lib/{log,ambiente,arquivos,passo}.sh lib/{itens,menu,sistema,pacotes}.sh; do
+for _arquivo in devbox/lib/{log,ambiente,arquivos,passo}.sh lib/{itens,menu,sistema,pacotes,flatpak}.sh; do
     # shellcheck source=/dev/null
     . "$BOOTSTRAP_DIR/$_arquivo" || exit 1
 done
+
+# shellcheck source=/dev/null
+. "$BOOTSTRAP_DIR/devbox/pins/versions.env" && . "$BOOTSTRAP_DIR/lib/versoes.env" || exit 1
 
 ajuda() {
     cat <<EOF
@@ -179,6 +182,7 @@ main() {
         mantem_sudo || return 77
         log_init || return 1
     fi
+    export PATH_ORIGINAL=$PATH
     PATH="$HOME/.local/bin:$PATH"
     roda_escolhidos
     [ $OPT_DRY_RUN -eq 1 ] || resumo

@@ -33,3 +33,17 @@ jobs:
         env:
           IMAGEM: ${{ matrix.imagem }}
           TESTE: ${{ matrix.teste }}
+
+  menu:
+    name: menu (${{ matrix.imagem }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        imagem: ["opensuse/tumbleweed", "ubuntu:24.04", "archlinux:latest"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash tests/run-in-container.sh "$IMAGEM" tests/integration/menu_test.sh
+        env:
+          IMAGEM: ${{ matrix.imagem }}
