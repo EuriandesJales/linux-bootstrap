@@ -53,11 +53,44 @@ test_docker_shim_without_service_is_kept() {
     item_docker_ok || _falha "docker do podman deveria contar como pronto"
 }
 
-test_vscode_warns_about_sandbox() {
+# No Arch, o pacote da distro é outra edição do VS Code: lá ele vem do Flathub, que roda isolado.
+test_vscode_on_arch_comes_from_flathub_with_warning() {
     . "$RAIZ/secoes/programacao.sh"
+    _distro arch
     item_vscode
     assert_contains "$(chamadas)" 'flatpak_instala com.visualstudio.code'
     assert_contains "${AVISOS[*]}" 'VS Code'
+}
+test_vscode_comes_from_microsoft_elsewhere() {
+    . "$RAIZ/secoes/programacao.sh"
+    local d
+    for d in ubuntu opensuse; do
+        _distro $d
+        : >"$CHAMADAS"
+        pkg_repo() { echo "pkg_repo $*" >>"$CHAMADAS"; }
+        pkg_atualiza() { :; }
+        pkg_instala() { echo "pkg_instala $*" >>"$CHAMADAS"; }
+        item_vscode || _falha "$d: status $?"
+        assert_contains "$(chamadas)" 'pkg_repo vscode https://packages.microsoft.com/'
+        assert_contains "$(chamadas)" 'BC528686B50D79E339D3721CEB3E94ADBE1229CF'
+        assert_contains "$(chamadas)" 'pkg_instala code'
+        assert_not_contains "$(chamadas)" flatpak
+    done
+}
+test_vscode_without_repository_is_not_installed() {
+    . "$RAIZ/secoes/programacao.sh"
+    pkg_repo() { return 1; }
+    pkg_instala() { echo "pkg_instala $*" >>"$CHAMADAS"; }
+    assert_status 1 item_vscode
+    assert_not_contains "$(chamadas)" pkg_instala
+}
+test_github_cli_is_a_package() {
+    . "$RAIZ/secoes/programacao.sh"
+    assert_contains "$(secao_programacao_itens)" 'gh|'
+    item_gh
+    assert_contains "$(chamadas)" 'instala gh'
+    _distro arch
+    assert_eq github-cli "$(pkg_nome gh)"
 }
 test_existing_vscode_package_is_kept() {
     . "$RAIZ/secoes/programacao.sh"

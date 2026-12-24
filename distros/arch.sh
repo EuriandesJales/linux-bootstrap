@@ -8,6 +8,8 @@ AVISO_DISTRO='No Arch, o sistema inteiro é atualizado antes (pacman -Syu).'
 pkg_nome() {
     case "$1" in
         whiptail) echo libnewt ;;
+        gh) echo github-cli ;;
+        gpg) echo gnupg ;;
         compiladores) echo base-devel ;;
         wireshark) echo wireshark-qt libcap ;;
         docker) echo docker docker-compose docker-buildx ;;

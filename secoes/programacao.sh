@@ -1,22 +1,38 @@
-# Ferramentas de programação do computador. As de terminal ficam no devbox.
+# Ferramentas de programação do computador. As de terminal ficam no devbox, menos o gh: é ele que
+# guarda o login do GitHub que o git do computador usa.
 # shellcheck shell=bash
 # shellcheck disable=SC2034
 secao_programacao_titulo='Programação'
-secao_programacao_resumo='VS Code, Wireshark e Docker'
+secao_programacao_resumo='VS Code, GitHub CLI, Wireshark e Docker'
 secao_programacao_itens() {
     cat <<'EOF'
 vscode|VS Code
+gh|GitHub CLI (gh)
 wireshark|Wireshark, com captura de rede sem root
 docker|Docker e Compose
 EOF
     [ "$OPT_DOCKER_GROUP" -eq 0 ] || echo 'docker_grupo|Seu usuário no grupo docker (equivale a root)'
 }
 
+# O VS Code do Flathub roda isolado e não enxerga git, Node e Docker do computador: ele só é usado no
+# Arch, para o qual a Microsoft não publica pacote.
 item_flatpak vscode com.visualstudio.code code
 item_vscode() {
-    flatpak_instala com.visualstudio.code || return 1
-    anota "O VS Code do Flathub roda isolado: o terminal dele não vê os programas do computador. Para usá-los, rode no terminal: flatpak-spawn --host bash"
+    local url
+    case "$DISTRO" in
+        opensuse) url=https://packages.microsoft.com/yumrepos/vscode ;;
+        ubuntu) url=https://packages.microsoft.com/repos/code ;;
+        *)
+            flatpak_instala com.visualstudio.code || return 1
+            anota "O VS Code do Flathub roda isolado: o terminal dele não vê os programas do computador. Para usá-los, rode no terminal: flatpak-spawn --host bash"
+            return
+            ;;
+    esac
+    pkg_atualiza
+    pkg_repo vscode "$url" https://packages.microsoft.com/keys/microsoft.asc "$CHAVE_MICROSOFT" && pkg_instala code
 }
+
+item_pacotes gh gh
 
 # Só o dumpcap, que captura, tem privilégio, e só o grupo wireshark o executa. O Wireshark roda sem root.
 # Pacote da distro, e não Flatpak: isolado, ele não captura.

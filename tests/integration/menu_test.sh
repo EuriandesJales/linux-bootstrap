@@ -127,6 +127,22 @@ test_controllers_rule_installs() {
     grep -rqE '^[^#]*uinput.*uaccess' /usr/lib/udev/rules.d || _falha "sem a regra do uinput"
 }
 
+# O pacote do VS Code sabe acrescentar o próprio repositório: ele não pode aparecer duas vezes.
+test_vscode_comes_from_microsoft() {
+    if command -v pacman >/dev/null; then
+        echo "SKIP no Arch, o VS Code vem do Flathub"
+        return 0
+    fi
+    so_itens vscode || _falha "status $?"
+    command -v code || _falha "falta code"
+    if command -v zypper >/dev/null; then
+        assert_eq 1 "$(zypper --non-interactive lr --uri | grep -c packages.microsoft.com)"
+    else
+        assert_eq 1 "$(grep -rl packages.microsoft.com /etc/apt/sources.list.d | wc -l)"
+    fi
+}
+
 executa test_prepara test_cancel_changes_nothing test_base_installs test_second_run_changes_nothing \
     test_all_flatpak_ids_exist test_all_package_names_exist test_libs32_install test_hydra_installs \
-    test_qemu_has_desktop_devices test_wireshark_captures_without_root test_controllers_rule_installs
+    test_qemu_has_desktop_devices test_wireshark_captures_without_root test_controllers_rule_installs \
+    test_vscode_comes_from_microsoft

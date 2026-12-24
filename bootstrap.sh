@@ -30,8 +30,8 @@ Sem opções, abre o menu. Espaço marca, Tab muda de botão e Enter confirma.
 
 Seções:
   base          git, compiladores, Flatpak, zsh, tmux e outros
-  programacao   VS Code, Wireshark e Docker
-  aplicativos   Chrome, Telegram, Discord, Spotify, VLC, ZapZap e Flatseal
+  programacao   VS Code, GitHub CLI, Wireshark e Docker
+  aplicativos   navegadores, mensagens, música, vídeo, LibreOffice, Obsidian e outros
   jogos         Steam com controles, Heroic, Lutris, ProtonUp-Qt, Hydra e Wine
   kvm           QEMU, libvirt e virt-manager
   virtualbox    VirtualBox

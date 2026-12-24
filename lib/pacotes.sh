@@ -5,13 +5,16 @@
 #   pkg_lista_atualiza     atualiza a lista de pacotes
 #   pkg_instala NOME...    instala
 #   pkg_simula NOME...     mostra o que a instalação mudaria, sem mudar
+#   pkg_repo NOME URL URL_DA_CHAVE IMPRESSAO [PRIORIDADE]
+#                          acrescenta um repositório de fora da distro, se ainda não existir.
+#                          Só no openSUSE e no Ubuntu
 #   AVISO_DISTRO           texto mostrado antes de confirmar
 #   EXIGE_LISTA            1 se nada pode ser instalado quando a atualização falha
 # shellcheck shell=bash
 
 # Usado nos testes: toda distro precisa conhecer todos estes nomes.
 # shellcheck disable=SC2034
-PACOTES_GENERICOS='whiptail git curl wget compiladores python flatpak zsh tmux micro alacritty fastfetch
+PACOTES_GENERICOS='whiptail git gh curl wget gpg compiladores python flatpak zsh tmux micro alacritty fastfetch
     wireshark docker podman distrobox qemu libvirt virt-manager uefi tpm 7zip virtualbox libs32 wine winetricks steam-devices'
 
 LISTA_ATUALIZADA=0
@@ -124,6 +127,28 @@ item_opcional() {
     local id=$1
     shift
     eval "item_${id}_ok() { pacotes_ok $*; }; item_$id() { opcional $*; }"
+}
+
+# baixa_chave URL IMPRESSAO DESTINO [--armor]: guarda em DESTINO só a chave pública que tem essa
+# impressão digital. O arquivo baixado pode trazer outras, e elas não passam a ser aceitas.
+baixa_chave() {
+    local pasta status=0
+    instala curl gpg && pasta=$(mktemp -d) || return 1
+    if ! roda curl -fsSL --retry 3 --connect-timeout 30 -o "$pasta/baixadas" "$1"; then
+        erro "não consegui baixar a chave $1"
+        status=1
+    else
+        roda gpg --homedir "$pasta" --batch --no-autostart --import "$pasta/baixadas"
+        gpg --homedir "$pasta" --batch --no-autostart ${4:+"$4"} --export "$2" >"$pasta/chave" 2>>"$DEVBOX_LOG"
+        if [ -s "$pasta/chave" ]; then
+            cp "$pasta/chave" "$3" || status=1
+        else
+            erro "a chave de $1 não é a esperada ($2)."
+            status=1
+        fi
+    fi
+    rm -rf "$pasta"
+    return $status
 }
 
 # instala_deb URL SHA256

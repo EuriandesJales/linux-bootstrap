@@ -19,8 +19,8 @@ dela, a não ser o `whiptail`, que desenha o menu.
 | Seção | O que instala |
 | --- | --- |
 | `base` | git, curl, wget, compiladores, Flatpak com Flathub, zsh, tmux, micro, Alacritty, fastfetch, uv, tldr e ipython |
-| `programacao` | VS Code, Wireshark com captura de rede sem root e Docker com Compose |
-| `aplicativos` | Chrome, Telegram, Discord, Spotify, VLC, ZapZap e Flatseal |
+| `programacao` | VS Code, GitHub CLI, Wireshark com captura de rede sem root e Docker com Compose |
+| `aplicativos` | Chrome, Brave, Telegram, Discord, ZapZap, Spotify, VLC, OBS Studio, LibreOffice, Obsidian, Transmission e Flatseal |
 | `jogos` | Steam, permissão para os controles, Heroic, Lutris, ProtonUp-Qt, bibliotecas de 32 bits, Wine, winetricks e Hydra (menos no openSUSE) |
 | `kvm` | QEMU, libvirt, virt-manager, UEFI, TPM, rede padrão e grupo `libvirt` |
 | `virtualbox` | VirtualBox, módulo do kernel e grupo `vboxusers` |
@@ -54,6 +54,16 @@ Antes e depois:
 
 O que os testes automáticos não alcançam está em [`docs/teste-menu.md`](docs/teste-menu.md). Os scripts
 antigos ficam em `legado/` até esse roteiro passar.
+
+### Repositórios de fora da distribuição
+
+São acrescentados só quando você marca o item que precisa deles. O da Microsoft só é aceito com a chave
+fixada em [`lib/versoes.env`](lib/versoes.env).
+
+| Repositório | Para | Onde |
+| --- | --- | --- |
+| Flathub | Aplicativos em Flatpak, só na sua conta | Todas |
+| Microsoft | VS Code. O do Flathub não enxerga git, Node e Docker do computador, e só é usado no Arch | openSUSE e Ubuntu |
 
 ## devbox
 
