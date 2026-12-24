@@ -86,10 +86,18 @@ test_kali_item() {
     _v start kali || _falha "a VM não ligou"
     assert_eq running "$(_v domstate kali | head -1)"
 }
+test_kali_undo() {
+    _v destroy kali
+    desfazer_do_readme 'VM do Kali' >/tmp/desfaz.sh
+    assert_eq 2 "$(wc -l </tmp/desfaz.sh)"
+    bash -e /tmp/desfaz.sh || _falha "o comando do README falhou"
+    assert_eq '' "$(_v list --all --name | grep kali)"
+    assert_eq '' "$(sudo ls /var/lib/libvirt/images | grep kali)"
+}
 
 falhas=0
 for t in test_prepara_snapper test_kvm_section test_snapshot_pair_created test_network_active test_vm_boots test_second_run_changes_nothing \
-    test_no_new_snapshot_on_second_run test_kali_item test_capture_without_root test_controllers_permission; do
+    test_no_new_snapshot_on_second_run test_kali_item test_kali_undo test_capture_without_root test_controllers_permission; do
     if ("$t"); then echo "PASS $t"; else echo "FAIL $t"; falhas=$((falhas + 1)); fi
 done
 [ "$falhas" -eq 0 ]

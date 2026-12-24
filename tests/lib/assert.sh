@@ -40,3 +40,9 @@ assert_file() {
 assert_no_file() {
     if [ -e "$1" ] || [ -L "$1" ]; then _falha "não deveria existir: $1"; fi
 }
+
+# desfazer_do_readme RÓTULO: os comandos dessa linha da tabela "Desfazer" do README, como a pessoa os digita.
+desfazer_do_readme() {
+    # shellcheck disable=SC2016  # os acentos graves são do Markdown
+    grep -F "| $1 |" "$RAIZ/README.md" | grep -o '`[^`]*`' | tr -d '`'
+}

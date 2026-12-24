@@ -72,3 +72,26 @@ F
     pkg_instala tmux || _falha "status $?"
     assert_eq ligado "$(cat "$HOME/plugin")"
 }
+
+# O rollback troca só o sistema: Flatpaks, uv e máquinas virtuais ficam em /home e /var.
+test_rollback_message_says_what_it_does_not_reach() {
+    _snapper
+    printf 'ID=opensuse-tumbleweed\nID_LIKE="opensuse suse"\n' >"$HOME/os"
+    local saida
+    saida=$(menu --secoes=base --yes)
+    assert_contains "$saida" 'sudo snapper rollback 41'
+    assert_not_contains "$saida" 'desfazer tudo'
+    assert_contains "$saida" 'Flatpaks'
+    assert_contains "$saida" README
+}
+test_timeshift_message_says_what_it_does_not_reach() {
+    falso snapper 1
+    falso timeshift
+    export TIMESHIFT_CONF="$HOME/timeshift.json"
+    echo '{ "backup_device_uuid" : "abc-123" }' >"$TIMESHIFT_CONF"
+    local saida
+    saida=$(menu --secoes=base --yes)
+    assert_contains "$saida" 'sudo timeshift --restore'
+    assert_not_contains "$saida" 'desfazer tudo'
+    assert_contains "$saida" 'Flatpaks'
+}

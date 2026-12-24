@@ -2,6 +2,8 @@
 # shellcheck shell=bash
 
 SNAPSHOT_PRE=''
+# O snapshot cobre os pacotes e o /etc. O resto fica na pasta pessoal e em /var.
+FORA_DO_SNAPSHOT='Flatpaks, uv e máquinas virtuais não voltam junto: veja "Desfazer" no README.'
 
 _snapper_pronto() { tem snapper && sudo snapper list-configs 2>/dev/null | grep -qE '^root[[:space:]]'; }
 _timeshift_pronto() {
@@ -20,9 +22,9 @@ snapshot_antes() {
         }
         ok "snapshot $SNAPSHOT_PRE criado com o snapper"
         if [ "$DISTRO" = opensuse ]; then
-            anota "Para desfazer tudo: sudo snapper rollback $SNAPSHOT_PRE, e reinicie."
+            anota "Para voltar o sistema ao que era antes: sudo snapper rollback $SNAPSHOT_PRE, e reinicie. $FORA_DO_SNAPSHOT"
         else
-            anota "Snapshot de antes da instalação: $SNAPSHOT_PRE (veja com: sudo snapper -c root list)."
+            anota "Snapshot de antes da instalação: $SNAPSHOT_PRE (veja com: sudo snapper -c root list). $FORA_DO_SNAPSHOT"
         fi
     elif _timeshift_pronto; then
         info "criando um snapshot com o Timeshift; o primeiro pode demorar..."
@@ -31,7 +33,7 @@ snapshot_antes() {
             return 1
         }
         ok "snapshot criado com o Timeshift"
-        anota "Para desfazer tudo: sudo timeshift --restore"
+        anota "Para voltar o sistema ao que era antes: sudo timeshift --restore. $FORA_DO_SNAPSHOT"
     else
         warn "sem snapshot: nem o snapper nem o Timeshift estão configurados neste computador."
     fi

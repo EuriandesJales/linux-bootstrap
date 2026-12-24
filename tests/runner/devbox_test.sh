@@ -25,9 +25,16 @@ test_host_untouched() {
 test_second_run_changes_nothing() {
     assert_eq 2 "$(_menu | grep -c 'já pronto')"
 }
+test_undo() {
+    desfazer_do_readme 'Container do devbox' | sed "s/devbox-debian/devbox-$BASE/" >/tmp/desfaz.sh
+    assert_eq 2 "$(wc -l </tmp/desfaz.sh)"
+    bash -e /tmp/desfaz.sh || _falha "o comando do README falhou"
+    assert_eq '' "$(distrobox list | grep "devbox-$BASE")"
+    assert_no_file "$CASA"
+}
 
 falhas=0
-for t in test_devbox_section test_tools_work_inside test_host_untouched test_second_run_changes_nothing; do
+for t in test_devbox_section test_tools_work_inside test_host_untouched test_second_run_changes_nothing test_undo; do
     if ("$t"); then echo "PASS $t"; else echo "FAIL $t"; falhas=$((falhas + 1)); fi
 done
 [ "$falhas" -eq 0 ]

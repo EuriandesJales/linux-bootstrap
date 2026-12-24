@@ -3,14 +3,17 @@
 Scripts para preparar computadores e levar o terminal de trabalho para containers, VMs e WSL.
 
 - **`devbox`** (pronto): instala uma IDE de terminal em Alpine, Debian e Ubuntu, e sabe se desinstalar.
-- **`bootstrap.sh`** (novo): menu que prepara o computador depois da instalação, em openSUSE,
+- **`bootstrap.sh`**: menu que prepara o computador depois da instalação, em openSUSE,
   Ubuntu/Pop!\_OS 24.04 ou mais novo e Arch/CachyOS.
 
 ## Menu do computador
 
 ```bash
-git clone https://github.com/EuriandesJales/linux-bootstrap && cd linux-bootstrap && ./bootstrap.sh
+wget -qO- https://github.com/EuriandesJales/linux-bootstrap/archive/main.tar.gz | tar xz
+cd linux-bootstrap-main && ./bootstrap.sh
 ```
+
+Se faltar o `wget`, como no Arch, troque `wget -qO-` por `curl -L`. Quem já tem o git pode clonar o repositório.
 
 Espaço marca, Tab muda de botão e Enter confirma. Primeiro você escolhe as seções, depois o que quer de
 cada uma. A confirmação final separa o que será instalado do que já está pronto. Nada é instalado antes
@@ -85,6 +88,38 @@ fixada em [`lib/versoes.env`](lib/versoes.env).
 | Microsoft | VS Code. O do Flathub não enxerga git, Node e Docker do computador, e só é usado no Arch | openSUSE e Ubuntu |
 | NVIDIA | Driver | openSUSE |
 | Packman Essentials | Codecs | openSUSE |
+
+### Desfazer
+
+O snapshot traz de volta os pacotes e o `/etc`. Flatpaks, uv, containers e máquinas virtuais ficam fora
+dele e saem à parte. Os comandos com mais de uma opção estão na ordem openSUSE, Ubuntu e Arch.
+
+| O que | Como desfazer |
+| --- | --- |
+| Tudo o que o snapshot alcança | `sudo snapper rollback N` e reinicie. `N` aparece no resumo e em `sudo snapper list`. Com o Timeshift: `sudo timeshift --restore` |
+| Um pacote | `sudo zypper remove --clean-deps NOME`, `sudo apt purge --autoremove NOME` ou `sudo pacman -Rns NOME` |
+| Um aplicativo em Flatpak | `flatpak uninstall --user --delete-data ID`. Os IDs estão em `flatpak list --user --app` |
+| tldr e ipython | `uv tool uninstall tldr ipython` |
+| uv | `rm -r ~/.local/bin/uv ~/.local/bin/uvx ~/.local/share/uv ~/.cache/uv` |
+| Um grupo | `sudo gpasswd -d "$USER" libvirt`. O mesmo vale para `wireshark`, `vboxusers` e `docker` |
+| Docker ligado com o sistema | `sudo systemctl disable --now docker.service docker.socket` |
+| VM do Kali | Com ela desligada, `sudo virsh undefine kali` e `sudo sh -c 'rm /var/lib/libvirt/images/kali-*.qcow2'` |
+| Container do devbox | `distrobox rm --force devbox-debian` e `rm -rf ~/.local/share/devbox-debian`, que apaga também o que você guardou nele |
+| Codecs do openSUSE | `sudo zypper removerepo packman` e `sudo zypper dup --allow-vendor-change` |
+| Repositório do VS Code | `sudo zypper removerepo vscode` ou `sudo rm /etc/apt/sources.list.d/vscode.sources` |
+| Repositório `multilib` do Arch | O arquivo anterior está em `/etc/pacman.conf.antes-do-linux-bootstrap` |
+
+**Sem vídeo depois do driver da NVIDIA?** Ctrl+Alt+F3 abre um terminal de texto. Entre com o seu usuário, rode
+o comando da sua distribuição e reinicie com `sudo reboot`:
+
+```bash
+sudo zypper remove $(rpm -qa --qf '%{NAME} ' 'nvidia-*' 'libnvidia-*')   # openSUSE
+sudo apt purge 'nvidia-*' 'libnvidia-*' 'linux-modules-nvidia-*'         # Ubuntu e Pop!_OS
+sudo pacman -Rns $(pacman -Qq | grep '^nvidia')                          # Arch
+```
+
+No openSUSE, o menu que aparece ao ligar o computador também tem uma entrada para cada snapshot. Ligue por um
+anterior e confirme com `sudo snapper rollback`.
 
 ## devbox
 
