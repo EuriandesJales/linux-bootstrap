@@ -107,6 +107,8 @@ dele e saem à parte. Os comandos com mais de uma opção estão na ordem openSU
 | Container do devbox | `distrobox rm --force devbox-debian` e `rm -rf ~/.local/share/devbox-debian`, que apaga também o que você guardou nele |
 | Codecs do openSUSE | `sudo zypper removerepo packman` e `sudo zypper dup --allow-vendor-change` |
 | Repositório do VS Code | `sudo zypper removerepo vscode` ou `sudo rm /etc/apt/sources.list.d/vscode.sources` |
+| Repositório da NVIDIA no openSUSE | Depois de tirar o driver, `sudo zypper removerepo nvidia` |
+| Flathub | Depois de tirar os aplicativos dele, `flatpak remote-delete --user flathub` |
 | Repositório `multilib` do Arch | O arquivo anterior está em `/etc/pacman.conf.antes-do-linux-bootstrap` |
 
 **Sem vídeo depois do driver da NVIDIA?** Ctrl+Alt+F3 abre um terminal de texto. Entre com o seu usuário, rode
