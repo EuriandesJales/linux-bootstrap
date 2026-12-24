@@ -18,7 +18,7 @@ pkg_name() {
         apt:compiler) echo gcc libc6-dev make ;;
         apk:compiler) echo build-base ;;
         apk:tree-sitter) echo tree-sitter-cli ;;
-        apk:neovim | apk:nodejs | apk:npm | apk:shadow) echo "$1" ;;
+        apk:neovim | apk:nodejs | apk:npm | apk:shadow | apk:libgcc | apk:libstdc++) echo "$1" ;;
         *:git | *:curl | *:wget | *:unzip | *:ripgrep | *:fzf | *:tmux | *:htop | *:btop | *:zsh) echo "$1" ;;
         *:nmap | *:arp-scan | *:byobu | *:shellcheck | *:shfmt | *:ca-certificates | *:bash) echo "$1" ;;
         apk:fd | apk:xz) echo "$1" ;;
