@@ -52,7 +52,12 @@ item_kvm_servico() {
     servico_liga "${unidades[@]}"
 }
 
-_virsh() { sudo env LC_ALL=C virsh -c qemu:///system "$@"; }
+# Na simulação, sudo -n: ela não pode parar pedindo senha.
+_virsh() {
+    local -a sem_senha=()
+    [ "$OPT_DRY_RUN" -eq 0 ] || sem_senha=(-n)
+    sudo "${sem_senha[@]}" env LC_ALL=C virsh -c qemu:///system "$@"
+}
 item_kvm_rede_ok() {
     local info
     tem virsh || return 1

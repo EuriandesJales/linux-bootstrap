@@ -116,6 +116,9 @@ escolhe() {
     SECOES_ESCOLHIDAS=$(escolhe_secoes) || return 1
     for s in $SECOES_ESCOLHIDAS; do
         ids=$(escolhe_itens "$s") || return 1
+        if [ -z "$OPT_BASE_DEVBOX" ] && grep -qx devbox_container <<<"$ids"; then
+            OPT_BASE_DEVBOX=$(pergunta_base_devbox) || return 1
+        fi
         while IFS= read -r linha; do
             grep -qxF -- "${linha%%|*}" <<<"$ids" && ESCOLHIDOS+=("$s $linha")
         done < <("secao_${s}_itens")

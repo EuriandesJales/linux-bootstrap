@@ -26,9 +26,35 @@ test_second_run_changes_nothing() {
     saida=$("$RAIZ/bootstrap.sh" --secoes=kvm --yes) || _falha "status $?"
     assert_eq 5 "$(grep -c 'já pronto' <<<"$saida")"
 }
+# O caminho inteiro do Kali, com um disco vazio no lugar da imagem de 4 GB.
+test_kali_item() {
+    local pasta
+    pasta=$(mktemp -d)
+    sudo apt-get install -y -q 7zip >/dev/null
+    qemu-img create -q -f qcow2 "$pasta/kali.qcow2" 64M
+    (cd "$pasta" && 7z a -bso0 imagem.7z kali.qcow2 && python3 -m http.server 8099 --bind 127.0.0.1 >/dev/null 2>&1) &
+    sleep 3
+    # shellcheck disable=SC2034,SC2317,SC2329  # lidos por secoes/kali.sh
+    (
+        # shellcheck source=/dev/null
+        . "$RAIZ/bootstrap.sh"
+        le_opcoes --secoes=kali --yes && confere_maquina && carrega_secoes || exit 1
+        KALI_URL=http://127.0.0.1:8099/imagem.7z
+        KALI_SHA256=$(sha256sum "$pasta/imagem.7z" | cut -d' ' -f1)
+        KALI_BYTES=$(stat -c %s "$pasta/imagem.7z")
+        _tem_espaco() { :; }
+        DEVBOX_LOG="$pasta/log"
+        roda_item kali_vm Kali
+        [ -z "$PASSOS_FALHOS" ] || { cat "$pasta/log"; exit 1; }
+        roda_item kali_vm Kali | grep -q 'já pronto'
+    ) || _falha "o item falhou"
+    assert_eq "shut off" "$(_v domstate kali | head -1)"
+    _v start kali || _falha "a VM não ligou"
+    assert_eq running "$(_v domstate kali | head -1)"
+}
 
 falhas=0
-for t in test_kvm_section test_network_active test_vm_boots test_second_run_changes_nothing; do
+for t in test_kvm_section test_network_active test_vm_boots test_second_run_changes_nothing test_kali_item; do
     if ("$t"); then echo "PASS $t"; else echo "FAIL $t"; falhas=$((falhas + 1)); fi
 done
 [ "$falhas" -eq 0 ]

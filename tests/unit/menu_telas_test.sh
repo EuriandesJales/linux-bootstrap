@@ -55,3 +55,14 @@ test_screens_show_titles_and_defaults() {
     assert_eq 2 "$(sed -n 2p "$CHAMADAS" | grep -o ' ON' | wc -l)"
     assert_contains "$(tail -n +3 "$CHAMADAS")" "Item A de base"
 }
+
+test_base_is_asked_in_menu() {
+    # shellcheck disable=SC2016
+    echo 'item_a_devbox() { echo "$OPT_BASE_DEVBOX" >"$HOME/feito.base"; }
+secao_devbox_itens() { echo "devbox_container|Container"; }
+item_devbox_container_ok() { [ -e "$HOME/feito.base" ]; }
+item_devbox_container() { item_a_devbox; }' >>"$HOME/secoes/devbox.sh"
+    _responde 'devbox\n' 'devbox_container\n' 'alpine' ''
+    menu >/dev/null || _falha "status $?"
+    assert_eq alpine "$(cat "$HOME/feito.base")"
+}

@@ -3,8 +3,52 @@
 Scripts para preparar computadores e levar o terminal de trabalho para containers, VMs e WSL.
 
 - **`devbox`** (pronto): instala uma IDE de terminal em Alpine, Debian e Ubuntu, e sabe se desinstalar.
-- **Menu do computador pessoal** (em construção): vai substituir os scripts de `legado/`. O plano está em
-  [`docs/superpowers/specs/2026-12-23-linux-bootstrap.md`](docs/superpowers/specs/2026-12-23-linux-bootstrap.md).
+- **`bootstrap.sh`** (novo): menu que prepara o computador depois da instalação, em openSUSE, Ubuntu/Pop!\_OS
+  e Arch/CachyOS.
+
+## Menu do computador
+
+```bash
+git clone https://github.com/EuriandesJales/linux-bootstrap && cd linux-bootstrap && ./bootstrap.sh
+```
+
+Espaço marca, Tab muda de botão e Enter confirma. Primeiro você escolhe as seções, depois o que quer de
+cada uma. Nada é instalado antes da confirmação final, a não ser o `whiptail`, que desenha o menu.
+
+| Seção | O que instala |
+| --- | --- |
+| `base` | git, curl, wget, compiladores, Flatpak com Flathub, zsh, tmux, micro, Alacritty, fastfetch, uv, tldr e ipython |
+| `programacao` | VS Code, Wireshark e Docker com Compose |
+| `aplicativos` | Chrome, Telegram, Discord, Spotify, VLC, ZapZap e Flatseal |
+| `jogos` | Steam, Heroic, Lutris, ProtonUp-Qt, bibliotecas de 32 bits, Wine, winetricks e Hydra (menos no openSUSE) |
+| `kvm` | QEMU, libvirt, virt-manager, UEFI, TPM, rede padrão e grupo `libvirt` |
+| `virtualbox` | VirtualBox, módulo do kernel e grupo `vboxusers` |
+| `kali` | Máquina virtual do Kali: baixa 4 GB e pede 30 GB livres. Precisa da seção `kvm` |
+| `devbox` | Podman, Distrobox e um container com o devbox, com pasta pessoal própria |
+
+Rode com o seu usuário, sem `sudo`. Se algo falhar, o resto continua e o resumo diz o que faltou; rodar de
+novo tenta só isso. O log fica em `~/.local/state/linux-bootstrap/`.
+
+| Opção | Efeito |
+| --- | --- |
+| `--secoes=base,kvm` | Instala essas seções sem abrir o menu |
+| `--yes` | Não pede confirmação. Só vale com `--secoes` |
+| `--dry-run` | Mostra o que faria, sem mudar nada |
+| `--docker-group` | Põe você no grupo `docker`, o que equivale a dar acesso de root |
+| `--permitir-kernel` | Deixa o VirtualBox trocar o kernel mesmo com driver da NVIDIA |
+| `--base-devbox=alpine` | Base do container do devbox: `debian` (padrão) ou `alpine` |
+| `--help` | Mostra a ajuda |
+
+Antes e depois:
+
+- **Arch e CachyOS:** o sistema inteiro é atualizado antes (`pacman -Syu`).
+- **openSUSE Tumbleweed:** atualize com `sudo zypper dup` e reinicie antes, se faz tempo que não atualiza.
+- **Grupos `libvirt`, `vboxusers` e `docker`:** só valem depois de sair da sessão e entrar de novo.
+- **VirtualBox e módulo do kernel:** podem precisar de reinício ou, com Secure Boot, do registro da chave.
+- **VM do Kali:** usuário e senha são `kali`. Troque a senha com `passwd`.
+
+O que os testes automáticos não alcançam está em [`docs/teste-menu.md`](docs/teste-menu.md). Os scripts
+antigos ficam em `legado/` até esse roteiro passar.
 
 ## devbox
 

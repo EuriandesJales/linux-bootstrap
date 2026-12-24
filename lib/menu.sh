@@ -54,3 +54,8 @@ confirma_no_menu() {
     whiptail --title "linux-bootstrap · $(nome_da_distro)" --yes-button Instalar --no-button Cancelar \
         --scrolltext --yesno "$texto" 20 76
 }
+
+pergunta_base_devbox() {
+    _whiptail --notags --radiolist "Devbox: qual base para o container?" 10 76 2 \
+        debian "Debian (recomendado)" ON alpine "Alpine (menor)" OFF
+}
