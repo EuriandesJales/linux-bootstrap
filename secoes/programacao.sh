@@ -12,7 +12,7 @@ EOF
     [ "$OPT_DOCKER_GROUP" -eq 0 ] || echo 'docker_grupo|Seu usuário no grupo docker (equivale a root)'
 }
 
-item_flatpak vscode com.visualstudio.code
+item_flatpak vscode com.visualstudio.code code
 item_vscode() {
     flatpak_instala com.visualstudio.code || return 1
     anota "O VS Code do Flathub roda isolado: o terminal dele não vê os programas do computador. Para usá-los, rode no terminal: flatpak-spawn --host bash"

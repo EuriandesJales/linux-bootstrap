@@ -52,11 +52,13 @@ item_kvm_servico() {
     servico_liga "${unidades[@]}"
 }
 
-# Na simulação, sudo -n: ela não pode parar pedindo senha.
+# Na simulação, conexão só de leitura: o libvirt a libera para qualquer usuário, sem senha.
 _virsh() {
-    local -a sem_senha=()
-    [ "$OPT_DRY_RUN" -eq 0 ] || sem_senha=(-n)
-    sudo "${sem_senha[@]}" env LC_ALL=C virsh -c qemu:///system "$@"
+    if [ "$OPT_DRY_RUN" -eq 1 ]; then
+        LC_ALL=C virsh --readonly -c qemu:///system "$@"
+    else
+        sudo env LC_ALL=C virsh -c qemu:///system "$@"
+    fi
 }
 item_kvm_rede_ok() {
     local info

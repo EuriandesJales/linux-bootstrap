@@ -20,10 +20,11 @@ case "$1" in
 esac
 F
 }
-# libvirt falso: $HOME/redes tem "nome ativa autostart".
+# libvirt falso: $HOME/redes tem "nome ativa autostart". A conexão só de leitura recusa mudanças.
 _libvirt() {
     printf '%s' "$1" >"$HOME/redes"
     falso_script virsh <<'F'
+if [ "$1" = --readonly ]; then shift; [ "$3" = net-info ] || exit 1; fi
 [ "$1" = -c ] && shift 2
 r=$(cat "$HOME/redes")
 case "$1" in
@@ -97,6 +98,16 @@ test_active_network_untouched() {
     item_kvm_rede_ok || _falha "já estava ativa"
     item_kvm_rede
     assert_not_contains "$(chamadas)" net-start
+}
+
+# Sem --readonly e sem sudo, o libvirt pode abrir a janela de senha do sistema.
+test_dry_run_sees_network_without_password() {
+    _libvirt 'default yes yes'
+    falso sudo 1
+    OPT_DRY_RUN=1
+    item_kvm_rede_ok || _falha "a rede já está ativa"
+    assert_eq "" "$(grep '^sudo' "$CHAMADAS")"
+    assert_eq "" "$(grep '^virsh' "$CHAMADAS" | grep -v -- --readonly)"
 }
 
 test_user_joins_libvirt_group_once() {

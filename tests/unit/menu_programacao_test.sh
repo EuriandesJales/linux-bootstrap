@@ -59,6 +59,12 @@ test_vscode_warns_about_sandbox() {
     assert_contains "$(chamadas)" 'flatpak_instala com.visualstudio.code'
     assert_contains "${AVISOS[*]}" 'VS Code'
 }
+test_existing_vscode_package_is_kept() {
+    . "$RAIZ/secoes/programacao.sh"
+    falso flatpak 1
+    falso code
+    item_vscode_ok || _falha "o pacote da Microsoft deveria contar como pronto"
+}
 
 test_docker_without_compose_is_not_ready() {
     . "$RAIZ/secoes/programacao.sh"
