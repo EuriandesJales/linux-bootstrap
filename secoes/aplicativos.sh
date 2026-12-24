@@ -15,7 +15,7 @@ flatseal|Flatseal (permissões dos Flatpaks)
 EOF
 }
 
-item_flatpak chrome com.google.Chrome
+item_flatpak chrome com.google.Chrome google-chrome-stable
 item_flatpak telegram org.telegram.desktop
 item_flatpak discord com.discordapp.Discord
 item_flatpak spotify com.spotify.Client

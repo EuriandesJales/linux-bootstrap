@@ -40,6 +40,24 @@ test_app_already_there_counts_as_ready() {
     assert_contains "$(chamadas)" 'flatpak info org.videolan.VLC'
 }
 
+test_app_from_other_source_counts_as_ready() {
+    _flatpak
+    item_flatpak x com.exemplo.App programa-de-fora
+    assert_status 1 item_x_ok
+    echo com.exemplo.App >"$HOME/apps"
+    item_x_ok || _falha "o do Flathub deveria contar como pronto"
+    : >"$HOME/apps"
+    falso programa-de-fora
+    item_x_ok || _falha "o de outra origem deveria contar como pronto"
+}
+
+test_existing_chrome_package_is_kept() {
+    . "$RAIZ/secoes/aplicativos.sh"
+    _flatpak
+    falso google-chrome-stable
+    item_chrome_ok || _falha "o pacote do Google deveria contar como pronto"
+}
+
 test_app_failure_is_reported() {
     _flatpak
     item_flatpak x com.ruim.App

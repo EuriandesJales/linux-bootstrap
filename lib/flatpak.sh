@@ -33,8 +33,9 @@ flatpak_nvidia() {
     anota "Depois de cada atualização do driver NVIDIA, rode: flatpak update"
 }
 
-# item_flatpak NOME ID: declara o item NOME, que instala o aplicativo ID.
+# item_flatpak NOME ID [COMANDO]: declara o item NOME, que instala o aplicativo ID.
+# Com COMANDO, vale também o programa de outra origem, como o pacote do fabricante.
 item_flatpak() {
     FLATPAKS+=("$2")
-    eval "item_$1_ok() { flatpak_tem $2; }; item_$1() { flatpak_instala $2; }"
+    eval "item_$1_ok() { ${3:+tem $3 || }flatpak_tem $2; }; item_$1() { flatpak_instala $2; }"
 }
