@@ -46,10 +46,14 @@ O código de saída é diferente de zero se algo falhou.
 - **VirtualBox com NVIDIA:** simula a instalação; se ela trocaria o kernel, pula com aviso.
   `--permitir-kernel` libera.
 - **VirtualBox e KVM juntos:** avisa se o VirtualBox for anterior ao 7.2.2 ou o kernel ao 6.16.
+  É o caso do Ubuntu 24.04, que traz o VirtualBox 7.0.16.
 - **Docker:** só coloca o usuário no grupo `docker` com `--docker-group`.
 - **Flatpak:** sempre `--user`. Com driver NVIDIA, instala a extensão GL da mesma versão.
-- **Hydra:** RPM oficial com hash no openSUSE; AUR no Arch, só depois de mostrar o PKGBUILD;
-  pacote oficial no Ubuntu, se houver. Sem hash para conferir, não instala.
+- **Hydra:** o projeto deixou de publicar RPM (conferido em 24/12/2026: só `.deb` e AppImage). `.deb`
+  oficial com SHA256 fixado no Ubuntu 24.04+; AUR com commit fixado no Arch; o item não aparece no
+  openSUSE.
+- **Pacote ausente na distro:** itens opcionais viram aviso, não falha. É o caso do `wine` no openSUSE
+  Tumbleweed, que não está no repositório principal.
 - **VM do Kali:** confere o espaço em disco, retoma download interrompido, não recria a VM e lembra
   de trocar a senha padrão.
 - **Arch:** `pacman -Syu`, nunca `-Sy` sozinho; headers do kernel em uso.
@@ -66,8 +70,9 @@ O código de saída é diferente de zero se algo falhou.
 ## Testes e limites
 
 Em containers das três famílias: menu, seleção, instalação dos pacotes e segunda execução sem
-mudanças. Ligar uma VM, driver NVIDIA, serviços do systemd e aplicativos gráficos só podem ser
-conferidos em computador real, com um roteiro em `docs/`.
+mudanças. Serviços, rede e uma VM ligada: no próprio runner do GitHub (Ubuntu). Driver NVIDIA,
+VirtualBox, aplicativos gráficos e uma VM no openSUSE e no Arch só podem ser conferidos em
+computador real, com um roteiro em `docs/teste-menu.md`.
 
 Os scripts antigos ficam em `legado/` até esse teste passar. A entrega vai em um PR próprio.
 
