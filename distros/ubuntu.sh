@@ -7,6 +7,7 @@ pkg_nome() {
     case "$1" in
         compiladores) echo build-essential ;;
         python) echo python3 ;;
+        wireshark) echo wireshark libcap2-bin ;;
         docker) echo docker.io docker-compose-v2 docker-buildx ;;
         qemu) echo qemu-system-x86 qemu-utils ;;
         libvirt) echo libvirt-daemon-system libvirt-clients dnsmasq-base ;;

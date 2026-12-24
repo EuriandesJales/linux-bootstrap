@@ -9,6 +9,7 @@ pkg_nome() {
         compiladores) echo gcc gcc-c++ make ;;
         python) echo python3 ;;
         micro) echo 'micro-editor|micro' ;;
+        wireshark) echo wireshark 'wireshark-ui-qt|wireshark-qt' libcap-progs ;;
         docker) echo docker docker-compose docker-buildx ;;
         qemu) echo qemu qemu-tools qemu-spice qemu-hw-usb-host qemu-hw-usb-redirect qemu-hw-display-virtio-vga ;;
         libvirt) echo libvirt libvirt-client libvirt-daemon-qemu libvirt-daemon-config-network dnsmasq ;;

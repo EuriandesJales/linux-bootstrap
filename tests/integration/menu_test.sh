@@ -110,6 +110,14 @@ test_qemu_has_desktop_devices() {
     assert_eq 124 "$status"
 }
 
+test_wireshark_captures_without_root() {
+    so_itens wireshark || _falha "status $?"
+    PATH="$PATH:/usr/sbin" getcap "$(readlink -f "$(command -v dumpcap)")" | grep -q cap_net_raw || _falha "sem permissão de captura"
+    assert_eq "wireshark" "$(stat -c %G "$(readlink -f "$(command -v dumpcap)")")"
+    assert_eq "" "$(find "$(readlink -f "$(command -v dumpcap)")" -perm /o+x)"
+    assert_contains "$(getent group wireshark)" ana
+}
+
 executa test_prepara test_cancel_changes_nothing test_base_installs test_second_run_changes_nothing \
     test_all_flatpak_ids_exist test_all_package_names_exist test_libs32_install test_hydra_installs \
-    test_qemu_has_desktop_devices
+    test_qemu_has_desktop_devices test_wireshark_captures_without_root

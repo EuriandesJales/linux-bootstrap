@@ -6,6 +6,24 @@ RAIZ=$(cd "$(dirname "$0")/../.." && pwd)
 [ "${GITHUB_ACTIONS:-}" = true ] || { echo "só roda no GitHub Actions" >&2; exit 2; }
 _v() { sudo virsh -c qemu:///system "$@"; }
 
+# Um Btrfs de verdade, num arquivo, com a configuração "root" do snapper.
+test_prepara_snapper() {
+    sudo apt-get update -q >/dev/null && sudo apt-get install -y -q snapper btrfs-progs >/dev/null
+    truncate -s 600M /tmp/btrfs.img && mkfs.btrfs -q /tmp/btrfs.img
+    sudo mkdir -p /mnt/btrfs && sudo mount -o loop /tmp/btrfs.img /mnt/btrfs
+    sudo snapper -c root create-config /mnt/btrfs || _falha "create-config: $?"
+}
+_pares() { sudo snapper -c root list | grep -c linux-bootstrap; }
+test_snapshot_pair_created() { assert_eq 2 "$(_pares)"; }
+test_no_new_snapshot_on_second_run() { assert_eq 2 "$(_pares)"; }
+test_capture_without_root() {
+    "$RAIZ/bootstrap.sh" --secoes=programacao --yes --sem-snapshot >/tmp/prog.txt 2>&1
+    grep -q 'Wireshark.*root$' /tmp/prog.txt || _falha "$(tail -20 /tmp/prog.txt)"
+    ping -i 0.2 -c 20 127.0.0.1 >/dev/null &
+    sg wireshark -c 'dumpcap -q -i lo -c 2 -a duration:8 -w /tmp/captura.pcapng' || _falha "não capturou"
+    [ -s /tmp/captura.pcapng ] || _falha "captura vazia"
+}
+
 test_kvm_section() {
     "$RAIZ/bootstrap.sh" --secoes=kvm --yes || _falha "status $?" "$(tail -n 40 ~/.local/state/linux-bootstrap/*.log)"
 }
@@ -54,7 +72,8 @@ test_kali_item() {
 }
 
 falhas=0
-for t in test_kvm_section test_network_active test_vm_boots test_second_run_changes_nothing test_kali_item; do
+for t in test_prepara_snapper test_kvm_section test_snapshot_pair_created test_network_active test_vm_boots test_second_run_changes_nothing \
+    test_no_new_snapshot_on_second_run test_kali_item test_capture_without_root; do
     if ("$t"); then echo "PASS $t"; else echo "FAIL $t"; falhas=$((falhas + 1)); fi
 done
 [ "$falhas" -eq 0 ]

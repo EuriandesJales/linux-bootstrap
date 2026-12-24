@@ -9,6 +9,7 @@ pkg_nome() {
     case "$1" in
         whiptail) echo libnewt ;;
         compiladores) echo base-devel ;;
+        wireshark) echo wireshark-qt libcap ;;
         docker) echo docker docker-compose docker-buildx ;;
         qemu) echo qemu-desktop ;;
         libvirt) echo libvirt dnsmasq ;;

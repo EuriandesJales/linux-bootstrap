@@ -18,7 +18,7 @@ cada uma. Nada é instalado antes da confirmação final, a não ser o `whiptail
 | Seção | O que instala |
 | --- | --- |
 | `base` | git, curl, wget, compiladores, Flatpak com Flathub, zsh, tmux, micro, Alacritty, fastfetch, uv, tldr e ipython |
-| `programacao` | VS Code, Wireshark e Docker com Compose |
+| `programacao` | VS Code, Wireshark com captura de rede sem root e Docker com Compose |
 | `aplicativos` | Chrome, Telegram, Discord, Spotify, VLC, ZapZap e Flatseal |
 | `jogos` | Steam, Heroic, Lutris, ProtonUp-Qt, bibliotecas de 32 bits, Wine, winetricks e Hydra (menos no openSUSE) |
 | `kvm` | QEMU, libvirt, virt-manager, UEFI, TPM, rede padrão e grupo `libvirt` |
@@ -34,6 +34,7 @@ novo tenta só isso. O log fica em `~/.local/state/linux-bootstrap/`.
 | `--secoes=base,kvm` | Instala essas seções sem abrir o menu |
 | `--yes` | Não pede confirmação. Só vale com `--secoes` |
 | `--dry-run` | Mostra o que faria, sem mudar nada |
+| `--sem-snapshot` | Não cria um snapshot do sistema antes de instalar |
 | `--docker-group` | Põe você no grupo `docker`, o que equivale a dar acesso de root |
 | `--permitir-kernel` | Deixa o VirtualBox trocar o kernel mesmo com driver da NVIDIA |
 | `--base-devbox=alpine` | Base do container do devbox: `debian` (padrão) ou `alpine` |
@@ -43,7 +44,9 @@ Antes e depois:
 
 - **Arch e CachyOS:** o sistema inteiro é atualizado antes (`pacman -Syu`).
 - **openSUSE Tumbleweed:** atualize com `sudo zypper dup` e reinicie antes, se faz tempo que não atualiza.
-- **Grupos `libvirt`, `vboxusers` e `docker`:** só valem depois de sair da sessão e entrar de novo.
+- **Snapshot:** se o snapper ou o Timeshift já estiver configurado, um snapshot do sistema é criado antes de
+  instalar. Se ele falhar, nada é instalado. Sem essas ferramentas, o script avisa e segue.
+- **Grupos `libvirt`, `wireshark`, `vboxusers` e `docker`:** só valem depois de sair da sessão e entrar de novo.
 - **VirtualBox e módulo do kernel:** podem precisar de reinício ou, com Secure Boot, do registro da chave.
 - **VM do Kali:** usuário e senha são `kali`. Troque a senha com `passwd`.
 

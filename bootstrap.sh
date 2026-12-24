@@ -5,7 +5,7 @@ set -u
 
 BOOTSTRAP_DIR=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
 export LOG_PASTA=linux-bootstrap
-for _arquivo in devbox/lib/{log,ambiente,arquivos,passo}.sh lib/{itens,menu,sistema,pacotes,flatpak}.sh; do
+for _arquivo in devbox/lib/{log,ambiente,arquivos,passo}.sh lib/{itens,menu,sistema,pacotes,flatpak,snapshot}.sh; do
     # shellcheck source=/dev/null
     . "$BOOTSTRAP_DIR/$_arquivo" || exit 1
 done
@@ -22,6 +22,7 @@ Sem opções, abre o menu. Espaço marca, Tab muda de botão e Enter confirma.
   --secoes=A,B         instala as seções sem abrir o menu
   --yes                não pede confirmação (só com --secoes)
   --dry-run            só mostra o que faria
+  --sem-snapshot       não cria um snapshot do sistema antes de instalar
   --docker-group       põe você no grupo docker (equivale a dar acesso de root)
   --permitir-kernel    deixa o VirtualBox atualizar o kernel mesmo com GPU NVIDIA
   --base-devbox=BASE   base do container do devbox: debian (padrão) ou alpine
@@ -47,7 +48,7 @@ _uso_invalido() {
 # shellcheck disable=SC2034  # as opções também são lidas pelas seções
 le_opcoes() {
     ACAO=instalar SECOES_ESCOLHIDAS=''
-    OPT_YES=0 OPT_DRY_RUN=0 OPT_DOCKER_GROUP=0 OPT_PERMITIR_KERNEL=0 OPT_BASE_DEVBOX=''
+    OPT_YES=0 OPT_DRY_RUN=0 OPT_SNAPSHOT=1 OPT_DOCKER_GROUP=0 OPT_PERMITIR_KERNEL=0 OPT_BASE_DEVBOX=''
     local s com_secoes=0
     while [ $# -gt 0 ]; do
         case "$1" in
@@ -65,6 +66,7 @@ le_opcoes() {
                 ;;
             --yes) OPT_YES=1 ;;
             --dry-run) OPT_DRY_RUN=1 ;;
+            --sem-snapshot) OPT_SNAPSHOT=0 ;;
             --docker-group) OPT_DOCKER_GROUP=1 ;;
             --permitir-kernel) OPT_PERMITIR_KERNEL=1 ;;
             --base-devbox=debian | --base-devbox=alpine) OPT_BASE_DEVBOX=${1#*=} ;;
@@ -194,7 +196,11 @@ main() {
     fi
     export PATH_ORIGINAL=$PATH
     PATH="$HOME/.local/bin:$PATH"
+    if [ $OPT_DRY_RUN -eq 0 ] && [ $OPT_SNAPSHOT -eq 1 ] && algum_pendente; then
+        snapshot_antes || return 1
+    fi
     roda_escolhidos
+    snapshot_depois
     [ $OPT_DRY_RUN -eq 1 ] || resumo
     [ -z "$PASSOS_FALHOS" ]
 }

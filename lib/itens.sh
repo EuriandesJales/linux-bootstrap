@@ -23,6 +23,16 @@ carrega_secoes() {
 # roda_item ID RÓTULO
 roda_item() { passo "$1" "$2" "item_$1_ok" "item_$1"; }
 
+# Falta fazer algum dos itens escolhidos?
+algum_pendente() {
+    local linha
+    for linha in "${ESCOLHIDOS[@]}"; do
+        linha=${linha#* }
+        "item_${linha%%|*}_ok" >/dev/null 2>&1 || return 0
+    done
+    return 1
+}
+
 roda_escolhidos() {
     local linha secao atual='' item titulo_secao
     for linha in "${ESCOLHIDOS[@]}"; do

@@ -4,7 +4,8 @@ O CI instala as seções `base`, bibliotecas de 32 bits e Hydra em containers, l
 KVM e cria o container do devbox no Ubuntu. Este roteiro cobre o resto. Faça uma vez em cada família:
 openSUSE, Ubuntu ou Pop!\_OS, e Arch ou CachyOS.
 
-Antes: faça um snapshot ou backup, atualize o sistema e reinicie.
+Antes: faça um backup, atualize o sistema e reinicie. O snapshot é criado pelo menu, se o snapper ou o
+Timeshift estiver configurado.
 
 ## Em todas
 
@@ -13,6 +14,8 @@ Antes: faça um snapshot ou backup, atualize o sistema e reinicie.
 3. `./bootstrap.sh`, marcando `base`, `programacao`, `aplicativos`, `jogos` e `kvm`. O resumo não mostra falhas.
 4. Saia da sessão, entre de novo e rode o passo 3 outra vez: todos os itens aparecem como "já pronto".
 5. Abra pelo menu do sistema: Chrome, VS Code, Discord, Steam e Hydra (menos no openSUSE).
+   No Wireshark, capture na sua placa de rede sem usar `sudo`.
+   `sudo snapper -c root list` mostra um par `pre`/`post` do passo 3, e nenhum par novo do passo 4.
 6. Abra o virt-manager. Ele conecta sem pedir senha, e a rede `default` está ativa.
 
 ## Com placa NVIDIA

@@ -69,3 +69,45 @@ test_docker_without_compose_is_not_ready() {
     item_docker
     assert_contains "$(chamadas)" 'instala docker'
 }
+
+# $HOME/caps: o que o getcap responde.
+_wireshark() {
+    . "$RAIZ/secoes/programacao.sh"
+    falso wireshark
+    falso dumpcap
+    touch "$HOME/caps"
+    falso_script getcap <<'F'
+cat "$HOME/caps"
+F
+    falso_script setcap <<'F'
+echo 'dumpcap cap_net_admin,cap_net_raw=eip' >"$HOME/caps"
+F
+    falso_script getent <<'F'
+echo "wireshark:x:9:$(cat "$HOME/membros" 2>/dev/null)"
+F
+    falso_script usermod <<'F'
+echo ana >"$HOME/membros"
+F
+    falso chgrp
+    falso chmod
+    falso sh
+}
+test_wireshark_captures_without_root() {
+    _wireshark
+    assert_status 1 item_wireshark_ok
+    item_wireshark && item_wireshark_ok || _falha "status $?" "$(chamadas)"
+    assert_contains "$(chamadas)" 'instala wireshark'
+    assert_contains "$(chamadas)" 'usermod -aG wireshark ana'
+}
+test_wireshark_keeps_distro_permissions() {
+    _wireshark
+    echo 'dumpcap cap_net_admin,cap_net_raw=ep' >"$HOME/caps"
+    item_wireshark
+    assert_eq "" "$(grep -E '^(setcap|chmod|chgrp)' "$CHAMADAS")"
+}
+test_wireshark_only_group_can_capture() {
+    _wireshark
+    item_wireshark
+    assert_contains "$(chamadas)" 'chgrp wireshark'
+    assert_contains "$(chamadas)" 'chmod 750'
+}
