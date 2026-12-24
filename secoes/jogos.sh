@@ -6,6 +6,7 @@ secao_jogos_resumo='Steam, Heroic, Lutris, Hydra, Wine...'
 secao_jogos_itens() {
     cat <<'EOF'
 steam|Steam
+controles|Controles de videogame na Steam
 heroic|Heroic (Epic, GOG e Amazon)
 lutris|Lutris
 protonup|ProtonUp-Qt
@@ -25,6 +26,28 @@ item_opcional wine wine
 # Vale o Wine de outra origem, como o do WineHQ.
 item_wine_ok() { tem wine || pacotes_ok wine; }
 item_opcional winetricks winetricks
+
+# A Steam entrega o controle ao jogo criando um controle virtual no /dev/uinput, que só o root pode usar.
+# As regras do steam-devices liberam isso para quem está no computador, e o Flatpak não consegue instalá-las.
+UDEV_REGRAS=(/usr/lib/udev/rules.d /etc/udev/rules.d)
+UINPUT=/dev/uinput
+_regra_do_uinput() { grep -rqsE --include='*.rules' '^[^#]*uinput.*uaccess' "${UDEV_REGRAS[@]}"; }
+# Sem o /dev/uinput, como num container, basta a regra. Com ele, ela já precisa ter sido aplicada.
+item_controles_ok() {
+    _regra_do_uinput || return 1
+    [ ! -e "$UINPUT" ] || udevadm info --query=property --name="$UINPUT" | grep -q '^TAGS=.*:uaccess:'
+}
+item_controles() {
+    if ! _regra_do_uinput; then
+        [ "$DISTRO" != arch ] || _liga_multilib || return 1
+        instala steam-devices || return 1
+    fi
+    # Sem isto, a regra só valeria depois de reiniciar.
+    roda sudo modprobe uinput
+    roda sudo udevadm control --reload
+    roda sudo udevadm trigger --settle "$UINPUT"
+    anota "Controles: reconecte o controle. Se a Steam estava aberta, saia dela (menu Steam > Sair) e abra a Steam de novo."
+}
 
 item_libs32_ok() { pacotes_ok libs32; }
 item_libs32() {

@@ -73,7 +73,8 @@ test_all_flatpak_ids_exist() {
 # Todos os nomes de pacote de distros/ existem. Só o wine pode faltar.
 test_all_package_names_exist() {
     como_ana '. repo/bootstrap.sh; confere_maquina || exit 1
-        [ "$DISTRO" != arch ] || PACOTES_GENERICOS=${PACOTES_GENERICOS/libs32/}
+        # No Arch, estes dois ficam no multilib, que ainda não foi ligado.
+        [ "$DISTRO" != arch ] || PACOTES_GENERICOS=$(tr " " "\n" <<<"$PACOTES_GENERICOS" | grep -vxE "libs32|steam-devices")
         for g in $PACOTES_GENERICOS; do for n in $(pkg_nome $g); do
             n=${n%:i386}
                 n=$(_resolve "$n"); pkg_disponivel "$n" || pkg_tem "$n" || case "$n" in
@@ -83,7 +84,9 @@ test_all_package_names_exist() {
 }
 
 so_itens() { como_ana ". repo/bootstrap.sh; confere_maquina && le_opcoes --secoes=jogos --yes && carrega_secoes || exit 1
-    for i in $*; do roda_item \$i \$i; done; printf '%s\n' \"\${AVISOS[@]}\"; [ -z \"\$PASSOS_FALHOS\" ]"; }
+    DEVBOX_LOG=/tmp/itens.log; : >/tmp/itens.log
+    for i in $*; do roda_item \$i \$i; done; printf '%s\n' \"\${AVISOS[@]}\"
+    [ -z \"\$PASSOS_FALHOS\" ] || { tail -n 30 /tmp/itens.log; exit 1; }"; }
 
 test_libs32_install() {
     so_itens libs32 || _falha "status $?"
@@ -118,6 +121,12 @@ test_wireshark_captures_without_root() {
     assert_contains "$(getent group wireshark)" ana
 }
 
+# A regra do udev que deixa a Steam criar o controle virtual que o jogo enxerga.
+test_controllers_rule_installs() {
+    so_itens controles || _falha "status $?"
+    grep -rqE '^[^#]*uinput.*uaccess' /usr/lib/udev/rules.d || _falha "sem a regra do uinput"
+}
+
 executa test_prepara test_cancel_changes_nothing test_base_installs test_second_run_changes_nothing \
     test_all_flatpak_ids_exist test_all_package_names_exist test_libs32_install test_hydra_installs \
-    test_qemu_has_desktop_devices test_wireshark_captures_without_root
+    test_qemu_has_desktop_devices test_wireshark_captures_without_root test_controllers_rule_installs

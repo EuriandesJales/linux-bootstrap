@@ -32,7 +32,7 @@ Seções:
   base          git, compiladores, Flatpak, zsh, tmux e outros
   programacao   VS Code, Wireshark e Docker
   aplicativos   Chrome, Telegram, Discord, Spotify, VLC, ZapZap e Flatseal
-  jogos         Steam, Heroic, Lutris, ProtonUp-Qt, Hydra e Wine
+  jogos         Steam com controles, Heroic, Lutris, ProtonUp-Qt, Hydra e Wine
   kvm           QEMU, libvirt e virt-manager
   virtualbox    VirtualBox
   kali          baixa e cria a máquina virtual do Kali Linux (cerca de 4 GB)

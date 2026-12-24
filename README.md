@@ -20,7 +20,7 @@ cada uma. Nada é instalado antes da confirmação final, a não ser o `whiptail
 | `base` | git, curl, wget, compiladores, Flatpak com Flathub, zsh, tmux, micro, Alacritty, fastfetch, uv, tldr e ipython |
 | `programacao` | VS Code, Wireshark com captura de rede sem root e Docker com Compose |
 | `aplicativos` | Chrome, Telegram, Discord, Spotify, VLC, ZapZap e Flatseal |
-| `jogos` | Steam, Heroic, Lutris, ProtonUp-Qt, bibliotecas de 32 bits, Wine, winetricks e Hydra (menos no openSUSE) |
+| `jogos` | Steam, permissão para os controles, Heroic, Lutris, ProtonUp-Qt, bibliotecas de 32 bits, Wine, winetricks e Hydra (menos no openSUSE) |
 | `kvm` | QEMU, libvirt, virt-manager, UEFI, TPM, rede padrão e grupo `libvirt` |
 | `virtualbox` | VirtualBox, módulo do kernel e grupo `vboxusers` |
 | `kali` | Máquina virtual do Kali: baixa 4 GB e pede 30 GB livres. Precisa da seção `kvm` |
@@ -48,6 +48,7 @@ Antes e depois:
   instalar. Se ele falhar, nada é instalado. Sem essas ferramentas, o script avisa e segue.
 - **Grupos `libvirt`, `wireshark`, `vboxusers` e `docker`:** só valem depois de sair da sessão e entrar de novo.
 - **VirtualBox e módulo do kernel:** podem precisar de reinício ou, com Secure Boot, do registro da chave.
+- **Controles na Steam:** depois de instalar, feche a Steam pelo menu dela, abra de novo e reconecte o controle.
 - **VM do Kali:** usuário e senha são `kali`. Troque a senha com `passwd`.
 
 O que os testes automáticos não alcançam está em [`docs/teste-menu.md`](docs/teste-menu.md). Os scripts

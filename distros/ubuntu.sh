@@ -16,7 +16,7 @@ pkg_nome() {
         tpm) echo swtpm swtpm-tools ;;
         virtualbox) echo virtualbox virtualbox-dkms ;;
         libs32) echo libc6:i386 libgcc-s1:i386 libpulse0:i386 libvulkan1:i386 ;;
-        whiptail | git | curl | wget | flatpak | zsh | tmux | micro | alacritty | fastfetch | podman | distrobox | 7zip | wine | winetricks) echo "$1" ;;
+        whiptail | git | curl | wget | flatpak | zsh | tmux | micro | alacritty | fastfetch | podman | distrobox | 7zip | wine | winetricks | steam-devices) echo "$1" ;;
         *) return 1 ;;
     esac
 }

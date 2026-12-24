@@ -18,7 +18,7 @@ pkg_nome() {
         tpm) echo swtpm ;;
         virtualbox) echo virtualbox virtualbox-host-dkms $(_headers_do_kernel) ;;
         libs32) echo lib32-glibc lib32-gcc-libs lib32-libpulse lib32-vulkan-icd-loader ;;
-        git | curl | wget | python | flatpak | zsh | tmux | micro | alacritty | fastfetch | podman | distrobox | 7zip | wine | winetricks) echo "$1" ;;
+        git | curl | wget | python | flatpak | zsh | tmux | micro | alacritty | fastfetch | podman | distrobox | 7zip | wine | winetricks | steam-devices) echo "$1" ;;
         *) return 1 ;;
     esac
 }

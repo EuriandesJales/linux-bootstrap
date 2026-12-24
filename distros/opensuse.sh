@@ -18,7 +18,7 @@ pkg_nome() {
         tpm) echo swtpm ;;
         virtualbox) echo virtualbox virtualbox-qt "virtualbox-kmp-$(_sabor_do_kernel)" ;;
         libs32) echo glibc-32bit libgcc_s1-32bit libpulse0-32bit libvulkan1-32bit ;;
-        git | curl | wget | flatpak | zsh | tmux | alacritty | fastfetch | podman | distrobox | 7zip | wine | winetricks) echo "$1" ;;
+        git | curl | wget | flatpak | zsh | tmux | alacritty | fastfetch | podman | distrobox | 7zip | wine | winetricks | steam-devices) echo "$1" ;;
         *) return 1 ;;
     esac
 }
