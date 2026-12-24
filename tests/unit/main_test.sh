@@ -86,3 +86,14 @@ F
     assert_contains "$(DEVBOX_MODULES=mostra main --yes 2>&1)" "pin=1"
     assert_contains "$(DEVBOX_PINS=$PWD/outros.env DEVBOX_MODULES=mostra main --yes 2>&1)" "pin=2"
 }
+
+test_leftover_snapshot_is_settled_before_modules() {
+    _modulos_falsos
+    mkdir -p "$HOME/.devbox"
+    echo git > "$HOME/.devbox/pacotes-antes"
+    pm_list() { printf 'git\nliba\n'; }
+    pm_manual() { :; }
+    DEVBOX_MODULES='' main --yes > /dev/null 2>&1 || _falha "status $?"
+    assert_eq liba "$(manifest_list dep)"
+    assert_no_file "$HOME/.devbox/pacotes-antes"
+}

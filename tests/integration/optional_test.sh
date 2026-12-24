@@ -46,7 +46,7 @@ test_with_ai() {
     elif curl -fsSo /dev/null https://antigravity.google/cli/install.sh; then
         agy --version || _falha "agy não roda"
     else
-        echo "SKIP: sem acesso a antigravity.google" >&2
+        echo "SKIP: sem acesso a antigravity.google, agy não foi testado"
         assert_contains "$saida" "opcionais que não entraram: agy"
     fi
 }

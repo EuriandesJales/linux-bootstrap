@@ -38,11 +38,12 @@ Rode como o seu usuário, não com `sudo`: o script pede `sudo` só para instala
 | Desenvolvimento | Node, Rust, shellcheck, shfmt, Terraform, Ansible, ansible-lint, ruff, tldr |
 | Editor | Neovim com LazyVim e servidores de shell, Python, YAML, JSON, Docker, Terraform e Ansible |
 
-Tudo ocupa cerca de 2 GB, dos quais 800 MB são do Rust, em disco. Node, Rust, Terraform, ruff e outras que você já tenha são
-aproveitadas. O shell de login não muda, a não ser com `--set-default-shell`.
+Tudo ocupa cerca de 2 GB em disco, dos quais 800 MB são do Rust. Node, Rust, Terraform, ruff e outras
+que você já tenha são aproveitadas. O shell de login não muda, a não ser com `--set-default-shell`.
 
-Downloads têm versão fixa e checksum conferido, em
-[`devbox/pins/versions.env`](devbox/pins/versions.env). Se algo falhar, o resto continua, o resumo diz o
+Os downloads diretos têm versão fixa e checksum conferido, em
+[`devbox/pins/versions.env`](devbox/pins/versions.env). O Rust é o estável do dia, e os pacotes da distro
+são os dela. Se algo falhar, o resto continua, o resumo diz o
 que faltou e o comando pode ser repetido. O log de cada execução fica em `~/.local/state/devbox/`.
 
 ### Opções
@@ -65,7 +66,11 @@ que faltou e o comando pode ser repetido. O log de cada execução fica em `~/.l
 
 `.zshrc`, `.tmux.conf`, `starship.toml` e `~/.config/nvim` que já existiam viram cópias
 `*.devbox-bak.<data>`, devolvidas na desinstalação. Para personalizar sem conflito, use
-`~/.zshrc.local`, `~/.tmux.local.conf` e arquivos novos em `~/.config/nvim/lua/plugins/`.
+`~/.zshrc.local`, `~/.tmux.local.conf` e arquivos novos em `~/.config/nvim/lua/plugins/`. Os extras
+escolhidos em `:LazyExtras` e os plugins atualizados com `:Lazy update` são mantidos ao reinstalar.
+
+O que você instala com `cargo install` fica em `~/.cargo`, e com `npm install -g`, em `~/.local`. Nenhum
+dos dois é apagado na desinstalação, mas eles podem parar de funcionar sem o Node ou o Rust do devbox.
 
 ### Conferir um arquivo
 
@@ -83,7 +88,8 @@ devbox --uninstall
 ```
 
 Remove só o que o devbox instalou e devolve suas configurações e o shell de login. Arquivos de
-configuração que você editou são guardados como `*.devbox-editado.<data>`. Ficam na máquina:
+configuração que você editou, rascunhos e arquivos não salvos do Neovim são guardados como
+`*.devbox-editado.<data>`. O histórico do Neovim (desfazer, arquivos recentes) é apagado. Ficam na máquina:
 
 - git, curl, ssh, Python, uv, bash e os certificados;
 - pacotes de que algo instalado por você passou a depender;

@@ -26,9 +26,14 @@ pkg_name() {
     esac
 }
 
+# As opções de remoção valem mesmo que a configuração do usuário diga outra coisa.
 _apt() {
-    run_priv env DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=120 "$@" </dev/null
+    run_priv env LC_ALL=C DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=120 \
+        -o APT::Get::Purge=false -o APT::Get::AutomaticRemove=false "$@" </dev/null
 }
+
+# Nomes que uma simulação do apt removeria.
+_apt_sairiam() { sed -n 's/^\(Remv\|Purg\) \([^ ]*\).*/\2/p'; }
 
 pm_installed() {
     case "$(detect_family)" in
@@ -45,6 +50,14 @@ pm_list() {
     esac | LC_ALL=C sort -u
 }
 
+# Pacotes escolhidos por alguém, e não trazidos como dependência.
+pm_manual() {
+    case "$(detect_family)" in
+        apk) sed 's/[<>=~@].*//' /etc/apk/world 2>/dev/null ;;
+        *) apt-mark showmanual 2>/dev/null ;;
+    esac | sed 's/:.*//'
+}
+
 pm_install() {
     if [ "$(detect_family)" = apk ]; then
         roda run_priv apk add --update-cache "$@"
@@ -54,7 +67,7 @@ pm_install() {
         roda _apt update || warn "não consegui atualizar a lista de pacotes"
         PM_ATUALIZADO=1
     fi
-    roda _apt install -y --no-install-recommends "$@"
+    roda _apt install -y --no-remove --no-install-recommends "$@"
 }
 
 pm_remove() {
@@ -71,7 +84,7 @@ pm_simulate_remove() {
     if [ "$(detect_family)" = apk ]; then
         printf '%s\n' "$@"
     else
-        _apt -s remove "$@" 2>/dev/null | sed -n 's/^Remv \([^ ]*\).*/\1/p'
+        _apt -s remove "$@" 2>/dev/null | _apt_sairiam
     fi
 }
 
@@ -79,7 +92,22 @@ pm_simulate_remove() {
 # O apk já remove as dependências sozinho.
 pm_orphans() {
     [ "$(detect_family)" = apt ] || return 0
-    _apt -s autoremove 2>/dev/null | sed -n 's/^Remv \([^ ]*\).*/\1/p'
+    _apt -s autoremove 2>/dev/null | _apt_sairiam
+}
+
+# Anota como dependência o que entrou desde a lista de antes. Roda também no começo de cada
+# instalação, para o caso de a anterior ter sido morta antes de anotar.
+pkg_concilia() {
+    local antes nome manuais
+    antes="$(devbox_home)/pacotes-antes"
+    [ -f "$antes" ] || return 0
+    manuais=$(pm_manual)
+    while IFS= read -r nome; do
+        manifest_has pkg "$nome" && continue
+        # Pedido pelo usuário por conta própria: não é nosso.
+        grep -qxF -- "$nome" <<<"$manuais" || manifest_add dep "$nome"
+    done < <(pm_list | LC_ALL=C comm -13 "$antes" -)
+    rm -f "$antes"
 }
 
 # Verdadeiro se todos os pacotes já estão instalados.
@@ -111,7 +139,16 @@ pkg_install() {
     # execução ainda descobre quais dependências entraram.
     antes="$(devbox_home)/pacotes-antes"
     mkdir -p "$(devbox_home)"
-    [ -f "$antes" ] || { pm_list >"$antes.novo" && mv "$antes.novo" "$antes"; }
+    if [ ! -f "$antes" ]; then
+        pm_list >"$antes.novo"
+        # Uma lista vazia faria tudo que há na máquina parecer trazido pelo devbox.
+        if [ ! -s "$antes.novo" ]; then
+            rm -f "$antes.novo"
+            erro "não consegui listar os pacotes instalados"
+            return 1
+        fi
+        mv "$antes.novo" "$antes" || return 1
+    fi
     for nome in "${faltam[@]}"; do manifest_add pkg "$nome"; done
 
     # O apt não instala nada se um só pacote do grupo falhar: nesse caso, tenta um a um.
@@ -124,10 +161,7 @@ pkg_install() {
         manifest_remove pkg "$nome"
         status=1
     done
-    while IFS= read -r nome; do
-        manifest_has pkg "$nome" || manifest_add dep "$nome"
-    done < <(pm_list | LC_ALL=C comm -13 "$antes" -)
-    rm -f "$antes"
+    pkg_concilia
     return $status
 }
 
@@ -149,34 +183,56 @@ _na_lista() {
     return 1
 }
 
-# Dos pacotes que sairiam junto com $1, imprime os que não podemos remover.
-# Os demais argumentos são os pacotes que já vamos remover.
+# _atingidos_alheios ALVO... -- NOSSO...: simula a remoção dos alvos juntos e imprime os pacotes
+# que sairiam sem poder. Uma simulação que não mostra os próprios alvos não prova nada.
 _atingidos_alheios() {
-    local alvo=$1 nome
+    local nome sairiam manuais
+    local -a alvos=()
+    while [ "$1" != -- ]; do
+        alvos+=("$1")
+        shift
+    done
     shift
+    sairiam=$(pm_simulate_remove "${alvos[@]}")
+    for nome in "${alvos[@]}"; do
+        grep -qxF -- "$nome" <<<"$sairiam" || echo "simulação falhou"
+    done
+    manuais=$(pm_manual)
     # shellcheck disable=SC2086  # lista separada por espaços
     while IFS= read -r nome; do
+        [ -n "$nome" ] || continue
         if _na_lista "$nome" $PKG_PROTEGIDOS; then
             echo "$nome"
-        elif ! _na_lista "$nome" "$@" && ! manifest_has dep "$nome"; then
+        elif _na_lista "$nome" "$@"; then
+            continue
+        elif ! manifest_has dep "$nome" || grep -qxF -- "$nome" <<<"$manuais"; then
             echo "$nome"
         fi
-    done < <(pm_simulate_remove "$alvo")
+    done <<<"$sairiam"
 }
 
 # Remove pacotes do devbox sem levar junto nada que o usuário tenha instalado.
 pkg_remove_safe() {
     local nome alheios
-    local -a pedidos=() remover=() orfaos
+    local -a pedidos=() remover orfaos
     for nome in "$@"; do pm_installed "$nome" && pedidos+=("$nome"); done
-    for nome in "${pedidos[@]}"; do
-        alheios=$(_atingidos_alheios "$nome" "${pedidos[@]}" | tr '\n' ' ')
-        if [ -n "$alheios" ]; then
-            warn "mantido: $nome (necessário para: ${alheios% })"
-        else
-            remover+=("$nome")
-        fi
+
+    # Se a remoção em conjunto atinge algo alheio, acrescenta um pacote por vez e deixa de fora os
+    # que causam isso. Repete até o conjunto inteiro ser seguro.
+    while [ ${#pedidos[@]} -gt 0 ] && [ -n "$(_atingidos_alheios "${pedidos[@]}" -- "${pedidos[@]}")" ]; do
+        remover=()
+        for nome in "${pedidos[@]}"; do
+            alheios=$(_atingidos_alheios "${remover[@]}" "$nome" -- "${pedidos[@]}" | tr '\n' ' ')
+            if [ -n "$alheios" ]; then
+                warn "mantido: $nome (necessário para: ${alheios% })"
+            else
+                remover+=("$nome")
+            fi
+        done
+        [ ${#remover[@]} -lt ${#pedidos[@]} ] || break
+        pedidos=("${remover[@]}")
     done
+    remover=("${pedidos[@]}")
 
     if [ ${#remover[@]} -gt 0 ]; then
         pm_remove "${remover[@]}" || return 1
@@ -191,6 +247,10 @@ pkg_remove_safe() {
             if manifest_has dep "$nome" && ! _na_lista "$nome" $PKG_PROTEGIDOS; then orfaos+=("$nome"); fi
         done < <(pm_orphans)
         [ ${#orfaos[@]} -gt 0 ] || break
+        if [ -n "$(_atingidos_alheios "${orfaos[@]}" -- "${orfaos[@]}")" ]; then
+            warn "mantidas algumas dependências, usadas por outros pacotes: ${orfaos[*]}"
+            break
+        fi
         pm_remove "${orfaos[@]}" || return 1
         for nome in "${orfaos[@]}"; do manifest_remove dep "$nome"; done
     done

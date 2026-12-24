@@ -201,14 +201,110 @@ test_clone_pinned_rejects_other_commit() {
     assert_status 1 clone_current "$(printf '%040d' 0)" "$HOME/.devbox/plug"
 }
 
-test_restore_backup_never_nests_into_existing_dir() {
+# O usuário criou algo no caminho enquanto o original estava guardado: os dois sobrevivem.
+test_restore_backup_keeps_what_the_user_created() {
     mkdir "$HOME/nvim"
     touch "$HOME/nvim/ORIGINAL"
     backup_if_exists "$HOME/nvim"
     mkdir "$HOME/nvim"
-    assert_status 1 restore_backup "$HOME/nvim" 2>/dev/null
-    assert_eq "" "$(ls "$HOME/nvim")"
-    assert_eq 1 "$(_conta 'nvim.devbox-bak.*')"
+    touch "$HOME/nvim/NOVO"
+    echo ORIGINAL > "$HOME/.zshrc"
+    backup_if_exists "$HOME/.zshrc"
+    echo NOVO > "$HOME/.zshrc"
+    restore_backup "$HOME/nvim" 2>/dev/null || _falha "status $?"
+    restore_backup "$HOME/.zshrc" 2>/dev/null || _falha "status $?"
+    assert_eq ORIGINAL "$(ls "$HOME/nvim")"
+    assert_eq NOVO "$(ls "$HOME"/nvim.devbox-editado.*)"
+    assert_eq ORIGINAL "$(cat "$HOME/.zshrc")"
+    assert_eq NOVO "$(cat "$HOME"/.zshrc.devbox-editado.*)"
+}
+
+# Desinstalação interrompida, arquivo novo do usuário, reinstalação: há dois backups do caminho.
+test_restore_backup_with_two_copies_returns_the_oldest() {
+    echo ORIGINAL > "$HOME/.zshrc"
+    echo novo > origem
+    write_managed origem "$HOME/.zshrc"
+    rm "$HOME/.zshrc"
+    manifest_remove file "$HOME/.zshrc"
+    echo SEGUNDO > "$HOME/.zshrc"
+    write_managed origem "$HOME/.zshrc"
+    restore_backup "$HOME/.zshrc" 2>/dev/null || _falha "status $?"
+    assert_eq ORIGINAL "$(cat "$HOME/.zshrc")"
+    assert_eq SEGUNDO "$(cat "$HOME"/.zshrc.devbox-bak.*)"
+    assert_eq "" "$(manifest_list backup)"
+}
+
+# Pasta movida para um repositório de dotfiles, com link no lugar (stow).
+test_copy_managed_dir_never_writes_through_links() {
+    _pasta_nvim
+    mkdir "$HOME/dotfiles"
+    mv "$HOME/nvim" "$HOME/dotfiles/nvim"
+    ln -s "$HOME/dotfiles/nvim" "$HOME/nvim"
+    echo MEU > "$HOME/dotfiles/nvim/init.lua"
+    echo base2 > origem/init.lua
+    copy_managed_dir origem "$HOME/nvim" 2>/dev/null || _falha "status $?"
+    assert_eq MEU "$(cat "$HOME/dotfiles/nvim/init.lua")"
+    assert_eq base2 "$(cat "$HOME/nvim/init.lua")"
+}
+
+test_copy_managed_dir_never_writes_through_inner_links() {
+    _pasta_nvim
+    mkdir -p "$HOME/dotfiles/lua/plugins"
+    echo MEU > "$HOME/dotfiles/init.lua"
+    echo MEU > "$HOME/dotfiles/lua/plugins/devbox.lua"
+    ln -sf "$HOME/dotfiles/init.lua" "$HOME/nvim/init.lua"
+    rm -r "$HOME/nvim/lua"
+    ln -s "$HOME/dotfiles/lua" "$HOME/nvim/lua"
+    copy_managed_dir origem "$HOME/nvim" 2>/dev/null || _falha "status $?"
+    assert_eq MEU "$(cat "$HOME/dotfiles/init.lua")"
+    assert_eq MEU "$(cat "$HOME/dotfiles/lua/plugins/devbox.lua")"
+    assert_eq base "$(cat "$HOME/nvim/init.lua")"
+    assert_eq plug "$(cat "$HOME/nvim/lua/plugins/devbox.lua")"
+    assert_eq 1 "$(_conta 'nvim.devbox-editado.*')"
+}
+
+# O usuário criou python.lua e a versão nova do devbox passou a ter um arquivo com esse nome.
+test_new_file_never_replaces_user_file_silently() {
+    _pasta_nvim
+    echo MEU > "$HOME/nvim/lua/plugins/python.lua"
+    echo devbox > origem/lua/plugins/python.lua
+    copy_managed_dir origem "$HOME/nvim" 2>/dev/null || _falha "status $?"
+    assert_eq devbox "$(cat "$HOME/nvim/lua/plugins/python.lua")"
+    assert_eq MEU "$(cat "$HOME"/nvim.devbox-editado.*/lua/plugins/python.lua)"
+}
+
+_extras() { printf '{\n  "extras": [%s],\n  "news": {"%s": "1"}\n}\n' "$1" "$2"; }
+
+test_lazy_extras_chosen_by_user_survive_upgrade() {
+    mkdir origem
+    _extras '"lazyvim.plugins.extras.lang.python"' a > origem/lazyvim.json
+    copy_managed_dir origem "$HOME/nvim"
+    # O LazyVim regrava o arquivo sozinho: isso não é escolha do usuário.
+    _extras '"lazyvim.plugins.extras.lang.python"' b > "$HOME/nvim/lazyvim.json"
+    assert_status 1 foi_editado "$HOME/nvim"
+    _extras '"lazyvim.plugins.extras.lang.python", "lazyvim.plugins.extras.lang.rust"' b > "$HOME/nvim/lazyvim.json"
+    assert_status 0 foi_editado "$HOME/nvim"
+    _extras '"lazyvim.plugins.extras.lang.python", "lazyvim.plugins.extras.lang.yaml"' c > origem/lazyvim.json
+    copy_managed_dir origem "$HOME/nvim" > /dev/null 2>&1 || _falha "status $?"
+    assert_contains "$(cat "$HOME/nvim/lazyvim.json")" lang.rust
+    assert_status 0 managed_dir_current origem "$HOME/nvim"
+}
+
+_trava() { printf '{\n  "LazyVim": { "branch": "main", "commit": "%s" }\n}\n' "$1"; }
+
+test_updated_plugins_survive_upgrade_and_new_pins_arrive() {
+    mkdir origem
+    _trava aaa1 > origem/lazy-lock.json
+    copy_managed_dir origem "$HOME/nvim"
+    _trava aaa2 > origem/lazy-lock.json
+    assert_status 1 managed_dir_current origem "$HOME/nvim"
+    copy_managed_dir origem "$HOME/nvim"
+    assert_contains "$(cat "$HOME/nvim/lazy-lock.json")" aaa2
+    _trava bbb1 > "$HOME/nvim/lazy-lock.json"
+    _trava aaa3 > origem/lazy-lock.json
+    copy_managed_dir origem "$HOME/nvim" > /dev/null 2>&1
+    assert_contains "$(cat "$HOME/nvim/lazy-lock.json")" bbb1
+    assert_status 0 managed_dir_current origem "$HOME/nvim"
 }
 
 test_managed_current() {

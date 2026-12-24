@@ -21,22 +21,35 @@ check_tool_for() {
     esac
 }
 
-# Trabalha numa cópia, porque o `terraform init` cria arquivos na pasta.
-_check_terraform() {
-    local pasta copia status=0
-    pasta=$(dirname "$1")
+# Roda na própria pasta, para achar módulos locais. Os dados do `terraform init` vão para uma pasta
+# temporária, e o arquivo de travas volta a ser como era.
+_check_terraform() (
+    cd "$(dirname "$1")" || exit 1
+    trava=.terraform.lock.hcl
+    status=0
+    temporaria=$(mktemp -d "${TMPDIR:-/tmp}/devbox.XXXXXX") || exit 1
+    # shellcheck disable=SC2329  # chamada pelo trap
+    _limpa() {
+        if [ -f "$temporaria/trava" ]; then
+            cmp -s "$temporaria/trava" "$trava" || cp -p "$temporaria/trava" "$trava"
+        elif [ -f "$temporaria/sem-trava" ]; then
+            rm -f "$trava"
+        fi
+        rm -rf "$temporaria"
+    }
+    trap _limpa EXIT
+    if [ -e "$trava" ]; then cp -p "$trava" "$temporaria/trava" || exit 1; else : >"$temporaria/sem-trava"; fi
+
     terraform fmt -check -diff "$1" || status=1
-    copia=$(mktemp -d "${TMPDIR:-/tmp}/devbox.XXXXXX") || return 1
-    if tar -C "$pasta" --exclude=.terraform --exclude=.git -cf - . | tar -C "$copia" -xf -; then
-        (cd "$copia" && terraform init -backend=false -input=false >"$copia/.init.log" 2>&1) ||
-            { cat "$copia/.init.log"; status=1; }
-        (cd "$copia" && terraform validate) || status=1
+    export TF_DATA_DIR="$temporaria/dados"
+    if terraform init -backend=false -input=false >"$temporaria/init.log" 2>&1; then
+        terraform validate || status=1
     else
+        cat "$temporaria/init.log"
         status=1
     fi
-    rm -rf "$copia"
-    return $status
-}
+    exit $status
+)
 
 _check_powershell() {
     # shellcheck disable=SC2016  # as variáveis são do PowerShell

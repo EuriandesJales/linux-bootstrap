@@ -136,11 +136,17 @@ _confirma() {
 
 # Volta o shell original, a não ser que o usuário já tenha escolhido outro.
 _restaura_shell() {
-    local original
+    local original registrado
     original=$(manifest_list shell | head -n 1)
     [ -n "$original" ] && ! _fica shell "$original" || return 0
     case "$(shell_de_login)" in
         */zsh)
+            if [ ! -x "$original" ]; then
+                warn "o shell de antes, $original, não existe mais"
+                registrado=$original
+                original=/bin/bash
+                [ -x "$original" ] || original=/bin/sh
+            fi
             if ! roda muda_shell "$(id -un)" "$original"; then
                 erro "não consegui voltar o shell de login para $original"
                 return 1
@@ -148,7 +154,7 @@ _restaura_shell() {
             ok "shell de login: $original"
             ;;
     esac
-    manifest_remove shell "$original"
+    manifest_remove shell "${registrado:-$original}"
 }
 
 # Dados que os programas geram: ninguém os edita à mão.
@@ -159,26 +165,42 @@ _e_dado_gerado() {
     return 1
 }
 
+# Rascunhos do LazyVim (<leader>.) e trabalho não salvo (swap) ficam no meio dos dados gerados.
+_separa_notas() {
+    local pasta destino
+    for pasta in scratch swap; do
+        [ -n "$(ls -A "$1/$pasta" 2>/dev/null)" ] || continue
+        destino=$(_caminho_datado "$1" devbox-editado)
+        mkdir -p "$destino" && mv "$1/$pasta" "$destino/" || return 1
+        warn "guardei suas notas ou arquivos não salvos do Neovim em $destino"
+    done
+}
+
+# Remove cada caminho e já devolve o original dele: uma interrupção não deixa a pessoa sem nenhum.
 _remove_arquivos() {
     local tipo caminho status=0
     while IFS=$'\t' read -r tipo caminho; do
         case "$tipo" in dir | file) ;; *) continue ;; esac
-        if ! _e_dado_gerado "$caminho" && foi_editado "$caminho" && ! salva_edicao "$caminho"; then
+        if _e_dado_gerado "$caminho"; then
+            case "$caminho" in */nvim) _separa_notas "$caminho" || { status=1; continue; } ;; esac
+        elif foi_editado "$caminho" && ! _separa_do_usuario "$caminho"; then
             erro "mantido: $caminho (não consegui guardar sua versão)"
             status=1
             continue
         fi
-        if roda rm -rf "$caminho"; then
-            rm -rf "$(_copia_instalada "$caminho")"
-            manifest_remove "$tipo" "$caminho"
-        else
+        if ! roda rm -rf "$caminho"; then
             erro "não consegui remover $caminho"
             status=1
+            continue
         fi
+        rm -rf "$(_copia_instalada "$caminho")"
+        manifest_remove "$tipo" "$caminho"
+        restore_backup "$caminho" || status=1
     done < <(_o_que_sai)
     return $status
 }
 
+# Os que sobraram, de caminhos que já não estão no manifesto.
 _devolve_backups() {
     local tipo linha status=0
     while IFS=$'\t' read -r tipo linha; do

@@ -11,6 +11,9 @@ _node() {
     fi
     install_archive node "$NODE_VERSION" \
         "https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-linux-x64.tar.xz" "$NODE_SHA256" 1 || return 1
+    # `npm install -g` do usuário vai para ~/.local, que está no PATH e não some com o devbox.
+    # shellcheck disable=SC2016  # quem expande ${HOME} é o npm
+    echo 'prefix=${HOME}/.local' >>"$(devbox_home)/opt/node/lib/node_modules/npm/npmrc"
     for comando in node npm npx; do
         link_bin "$(devbox_home)/opt/node/bin/$comando" "$comando"
     done

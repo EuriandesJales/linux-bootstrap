@@ -18,6 +18,7 @@ _pm_falso() {
     }
     pm_simulate_remove() { printf '%s\n' "$@"; }
     pm_orphans() { :; }
+    pm_manual() { cat manuais 2> /dev/null; }
 }
 
 test_pkg_name() {
@@ -195,4 +196,76 @@ test_pkg_ready() {
     assert_status 0 pkg_ready compiler
     assert_status 1 pkg_ready compiler tmux
     assert_status 1 pkg_ready inexistente
+}
+
+# Instalação morta antes de anotar as dependências; semanas depois o usuário instala outras coisas.
+test_stale_snapshot_never_claims_user_packages() {
+    _pm_falso git
+    mkdir -p "$HOME/.devbox"
+    echo git > "$HOME/.devbox/pacotes-antes"
+    manifest_add pkg tmux
+    printf '%s\n' tmux libevent byobu >> instalados
+    echo byobu > manuais
+    pkg_concilia || _falha "status $?"
+    assert_eq libevent "$(manifest_list dep)"
+    assert_no_file "$HOME/.devbox/pacotes-antes"
+}
+
+test_empty_package_list_is_refused() {
+    _pm_falso git
+    pm_list() { :; }
+    assert_status 1 pkg_install tmux
+    assert_eq "" "$(cat chamadas)"
+    assert_eq "" "$(cat "$HOME/.devbox/manifest" 2> /dev/null)"
+}
+
+test_dep_later_chosen_by_user_protects_its_needs() {
+    _pm_falso tmux byobu
+    manifest_add pkg tmux
+    manifest_add dep byobu
+    echo byobu > manuais
+    pm_simulate_remove() { printf '%s\n' tmux byobu; }
+    pkg_remove_safe tmux 2> /dev/null
+    assert_eq "" "$(cat chamadas)"
+}
+
+test_empty_simulation_is_not_safe() {
+    _pm_falso tmux
+    manifest_add pkg tmux
+    pm_simulate_remove() { :; }
+    pkg_remove_safe tmux > /dev/null 2>&1
+    assert_eq "" "$(cat chamadas)"
+}
+
+# meuapp depende de "fzf | ripgrep": cada remoção sozinha é segura, as duas juntas não.
+test_removal_is_simulated_as_a_group() {
+    _pm_falso fzf ripgrep htop meuapp
+    manifest_add pkg fzf
+    manifest_add pkg ripgrep
+    manifest_add pkg htop
+    pm_simulate_remove() {
+        printf '%s\n' "$@"
+        [[ " $* " != *" fzf "* || " $* " != *" ripgrep "* ]] || echo meuapp
+    }
+    pkg_remove_safe fzf ripgrep htop > saida 2>&1
+    assert_contains "$(cat instalados)" ripgrep
+    assert_not_contains "$(cat instalados)" fzf
+    assert_not_contains "$(cat instalados)" htop
+    assert_contains "$(cat saida)" meuapp
+}
+
+test_apt_ignores_user_purge_and_autoremove_settings() {
+    detect_family() { echo apt; }
+    run_priv() { echo "$*" >> chamadas; case "$*" in *' -s '*) printf 'Purg tmux [3]\nRemv byobu [5]\n' ;; esac; }
+    assert_eq "tmux
+byobu" "$(pm_simulate_remove tmux)"
+    pm_remove tmux
+    assert_eq 2 "$(grep -c 'APT::Get::Purge=false.*APT::Get::AutomaticRemove=false' chamadas)"
+}
+
+test_apt_install_never_removes() {
+    detect_family() { echo apt; }
+    run_priv() { echo "$*" >> chamadas; }
+    pm_install tmux
+    assert_contains "$(grep ' install ' chamadas)" "--no-remove"
 }

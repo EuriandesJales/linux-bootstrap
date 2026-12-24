@@ -14,6 +14,7 @@ executa() {
         _inicio=$(date +%s)
         if ("$_t") >/tmp/saida 2>&1; then
             echo "PASS $_t ($(($(date +%s) - _inicio))s)"
+            grep '^SKIP' /tmp/saida
         else
             echo "FAIL $_t"
             tail -n 40 /tmp/saida | sed 's/^/    /'

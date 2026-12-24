@@ -35,6 +35,20 @@ test_rust_compiles() {
     assert_eq oi "$(/tmp/a-rs)"
 }
 
+# O que o usuário instala com o nosso npm fica fora de ~/.devbox e no PATH.
+test_npm_global_goes_to_user_folder() {
+    e_alpine && return 0
+    . "$HOME/.devbox/env.sh"
+    mkdir /tmp/ola && cd /tmp/ola || exit 1
+    echo '{"name":"ola","version":"1.0.0","bin":{"ola":"ola.js"}}' >package.json
+    printf '#!/usr/bin/env node\nconsole.log("oi")\n' >ola.js
+    npm install -g --no-audit --no-fund /tmp/ola || _falha "npm install -g falhou"
+    assert_file "$HOME/.local/bin/ola"
+    assert_eq oi "$(ola)"
+    npm uninstall -g ola
+    rm -rf "$HOME/.npm"
+}
+
 test_no_caches_left_behind() {
     assert_no_file "$HOME/.cache/uv"
     assert_no_file "$HOME/.devbox/cache"
@@ -49,4 +63,4 @@ test_third_run_does_nothing() {
 }
 
 executa test_bad_checksum_isolates_failure test_second_run_completes test_devtools_present \
-    test_rust_compiles test_no_caches_left_behind test_third_run_does_nothing
+    test_rust_compiles test_npm_global_goes_to_user_folder test_no_caches_left_behind test_third_run_does_nothing

@@ -290,3 +290,57 @@ test_uninstall_needs_privilege_for_packages() {
     assert_eq 77 "$status"
     _nada_removido
 }
+
+test_edited_file_survives_when_it_cannot_be_moved() {
+    _instalado
+    echo EDITADO >> "$HOME/.zshrc"
+    # Disco cheio ou pasta protegida: nem copiar nem mover o arquivo editado funciona.
+    cp() { return 1; }
+    mv() { case "$1" in "$HOME/.zshrc") return 1 ;; esac; command mv "$@"; }
+    local status=0
+    run_uninstall > /dev/null 2>&1 || status=$?
+    assert_eq 1 "$status"
+    assert_contains "$(cat "$HOME/.zshrc")" EDITADO
+    assert_eq 1 "$(manifest_list backup | wc -l)"
+}
+
+test_interrupted_uninstall_never_leaves_config_missing() {
+    _instalado
+    # Morre ao remover a primeira pasta depois do .zshrc.
+    roda() { case "$*" in *"$HOME/.config/nvim"*) exit 130 ;; esac; "$@"; }
+    (run_uninstall) > /dev/null 2>&1
+    assert_eq ORIGINAL "$(cat "$HOME/.zshrc")"
+}
+
+test_file_created_after_interruption_is_kept() {
+    _instalado
+    rm "$HOME/.zshrc"
+    manifest_remove file "$HOME/.zshrc"
+    echo NOVO > "$HOME/.zshrc"
+    run_uninstall > /dev/null 2>&1 || _falha "status $?"
+    assert_eq ORIGINAL "$(cat "$HOME/.zshrc")"
+    assert_eq NOVO "$(cat "$HOME"/.zshrc.devbox-editado.*)"
+}
+
+test_notes_and_swap_from_neovim_are_kept() {
+    _instalado
+    manifest_add dir "$HOME/.local/state/nvim"
+    mkdir -p "$HOME/.local/share/nvim/scratch" "$HOME/.local/share/nvim/lazy/x" "$HOME/.local/state/nvim/swap"
+    echo nota > "$HOME/.local/share/nvim/scratch/nota.md"
+    run_uninstall > saida 2>&1 || _falha "status $?"
+    assert_eq nota "$(cat "$HOME"/.local/share/nvim.devbox-editado.*/scratch/nota.md)"
+    assert_eq scratch "$(ls "$HOME"/.local/share/nvim.devbox-editado.*)"
+    assert_no_file "$HOME/.local/share/nvim"
+    assert_eq "" "$(ls -d "$HOME"/.local/state/nvim* 2> /dev/null)"
+    assert_contains "$(cat saida)" "nvim.devbox-editado"
+}
+
+test_missing_original_shell_falls_back() {
+    _instalado
+    manifest_add pkg zsh
+    manifest_add shell /usr/bin/fish-que-nao-existe
+    echo /bin/zsh > shell-atual
+    run_uninstall > saida 2>&1 || _falha "status $?"
+    assert_eq /bin/bash "$(cat shell-atual)"
+    assert_contains "$(cat saida)" "fish-que-nao-existe"
+}

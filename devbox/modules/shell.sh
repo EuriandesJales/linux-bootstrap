@@ -59,7 +59,7 @@ _tmux() { write_managed "$DEVBOX_DIR/dotfiles/tmux.conf" "$HOME/.tmux.conf"; }
 
 _shell_padrao_ok() { [ "$(shell_de_login)" = "$(command -v zsh)" ]; }
 _shell_padrao() {
-    local zsh
+    local zsh original
     zsh=$(command -v zsh) || return 1
     # Sem isso, alguns programas (e o próprio chsh) recusam o shell.
     if ! grep -qxF "$zsh" /etc/shells; then
@@ -68,7 +68,9 @@ _shell_padrao() {
     fi
     # O Alpine só tem usermod no pacote shadow.
     tem usermod || tem chsh || pkg_install shadow || return 1
-    [ -n "$(manifest_list shell)" ] || manifest_add shell "$(shell_de_login)"
+    original=$(shell_de_login)
+    # Campo vazio no passwd significa /bin/sh.
+    [ -n "$(manifest_list shell)" ] || manifest_add shell "${original:-/bin/sh}"
     roda muda_shell "$(id -un)" "$zsh"
 }
 

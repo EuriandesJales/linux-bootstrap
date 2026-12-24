@@ -39,6 +39,7 @@ run_install() {
     . "${DEVBOX_PINS:-$DEVBOX_DIR/pins/versions.env}" || return 1
     log_init || return 1
     PATH="$(devbox_home)/bin:$HOME/.local/bin:$PATH"
+    [ "$OPT_DRY_RUN" -eq 1 ] || pkg_concilia
 
     # DEVBOX_MODULES escolhe os módulos; vazio não roda nenhum. Usado nos testes.
     for modulo in ${DEVBOX_MODULES-$MODULOS_PADRAO}; do
