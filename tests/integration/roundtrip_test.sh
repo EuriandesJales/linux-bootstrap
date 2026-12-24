@@ -64,7 +64,7 @@ test_foreign_dependent_survives() {
 test_protected_tools_remain() {
     for c in python3 git curl ssh; do command -v $c || _falha "sumiu $c"; done
     "$HOME/.local/bin/uv" --version || _falha "sumiu uv"
-    curl -fsSI https://github.com >/dev/null || _falha "curl sem certificados"
+    curl -sSo /dev/null https://github.com || _falha "curl sem certificados"
 }
 
 test_home_is_restored() {
