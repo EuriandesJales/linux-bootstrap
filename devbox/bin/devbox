@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# CLI do devbox. Use `sh devbox.sh` para instalar: ele prepara a máquina e chama este arquivo.
+set -u
+
+DEVBOX_DIR=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
+for biblioteca in log args ambiente manifest pkg arquivos passo; do
+    # shellcheck source=/dev/null
+    . "$DEVBOX_DIR/lib/$biblioteca.sh" || exit 1
+done
+
+main() {
+    HOME=$(resolve_home)
+    export HOME
+    parse_args "$@" || return
+    case "$DEVBOX_ACTION" in
+        help) usage ;;
+        install) log_init ;;
+    esac
+}
+
+main "$@"
