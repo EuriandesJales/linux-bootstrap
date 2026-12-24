@@ -8,7 +8,7 @@ log_init() {
     DEVBOX_LOG=/dev/null
     [ "${OPT_DRY_RUN:-0}" -eq 0 ] || return 0
     local pasta base n=1
-    pasta="${XDG_STATE_HOME:-$HOME/.local/state}/devbox"
+    pasta="${XDG_STATE_HOME:-$HOME/.local/state}/${LOG_PASTA:-devbox}"
     mkdir -p "$pasta" || return 1
     base="$pasta/$(date +%Y%m%d-%H%M%S)"
     DEVBOX_LOG="$base.log"
