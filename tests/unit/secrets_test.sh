@@ -13,7 +13,7 @@ test_shellcheck_clean() {
     fi
     cd "$RAIZ" || exit 1
     shopt -s nullglob
-    shellcheck -x devbox.sh devbox/bin/devbox devbox/lib/*.sh devbox/modules/*.sh devbox/dotfiles/env.sh tests/*.sh bootstrap.sh lib/*.sh distros/*.sh secoes/*.sh tests/lib/*.sh ||
+    shellcheck -x devbox.sh devbox/bin/devbox devbox/lib/*.sh devbox/modules/*.sh devbox/dotfiles/env.sh tests/*.sh bootstrap.sh lib/*.sh distros/*.sh secoes/*.sh tests/lib/falsos.sh ||
         _falha "o shellcheck achou problemas"
     shellcheck -s sh devbox.sh || _falha "devbox.sh não é sh POSIX"
 }

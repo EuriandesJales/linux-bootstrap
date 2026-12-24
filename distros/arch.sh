@@ -1,2 +1,45 @@
-# Pacotes: ver a Tarefa 2.
+# Pacotes no Arch, CachyOS e derivados (pacman). Nomes conferidos em 24/12/2026.
 # shellcheck shell=bash
+# shellcheck disable=SC2034
+AVISO_DISTRO='No Arch, o sistema inteiro é atualizado antes (pacman -Syu).'
+
+pkg_nome() {
+    case "$1" in
+        whiptail) echo libnewt ;;
+        compiladores) echo base-devel ;;
+        docker) echo docker docker-compose docker-buildx ;;
+        qemu) echo qemu-desktop ;;
+        libvirt) echo libvirt dnsmasq ;;
+        virt-manager) echo virt-manager virt-install ;;
+        uefi) echo edk2-ovmf ;;
+        tpm) echo swtpm ;;
+        virtualbox) echo virtualbox virtualbox-host-dkms "$(_headers_do_kernel)" ;;
+        libs32) echo lib32-glibc lib32-gcc-libs lib32-libpulse lib32-vulkan-icd-loader ;;
+        git | curl | wget | python | flatpak | zsh | tmux | micro | alacritty | fastfetch | podman | distrobox | 7zip | wine | winetricks) echo "$1" ;;
+        *) return 1 ;;
+    esac
+}
+
+# linux, linux-lts, linux-cachyos...: o pacote do kernel em uso está em /usr/lib/modules/*/pkgbase.
+_headers_do_kernel() {
+    local base
+    base=$(cat "${MODULOS:-/usr/lib/modules}/$(uname -r)/pkgbase" 2>/dev/null)
+    echo "${base:-linux}-headers"
+}
+
+pkg_tem() { pacman -T "$1" >/dev/null 2>&1; }
+pkg_disponivel() { pacman -Si "$1" >/dev/null 2>&1; }
+# Atualizar só a lista (-Sy) e instalar depois quebra dependências no Arch.
+pkg_lista_atualiza() { _pacman -Syu; }
+pkg_instala() { _pacman -S --needed "$@"; }
+pkg_simula() { pacman -Sp --print-format '%n' "$@" 2>&1; }
+
+_pacman() {
+    local n
+    for n in {1..30}; do
+        [ -e /var/lib/pacman/db.lck ] || break
+        [ "$n" -gt 1 ] || warn "outro programa está instalando pacotes; esperando ele terminar..."
+        sleep "${ESPERA_TRAVA:-10}"
+    done
+    roda sudo pacman "$1" --noconfirm "${@:2}"
+}

@@ -8,7 +8,13 @@ prepara_whiptail() {
         return 1
     fi
     info "instalando o whiptail, que desenha o menu..."
-    instala whiptail && tem whiptail || {
+    if [ "$DISTRO" = arch ]; then
+        # Sem -Syu: atualizar o sistema inteiro só depois da confirmação.
+        pkg_instala libnewt
+    else
+        instala whiptail
+    fi
+    tem whiptail || {
         erro "não consegui instalar o whiptail. Use --secoes=... --yes."
         return 1
     }
@@ -44,7 +50,7 @@ escolhe_itens() {
 
 confirma_no_menu() {
     local texto
-    texto=$(printf '%s\n' "Vou instalar:" "" "${ESCOLHIDOS[@]#*|}")
+    texto=$(printf '%s\n' "Vou instalar:" "" "${ESCOLHIDOS[@]#*|}" "" "$AVISO_DISTRO")
     whiptail --title "linux-bootstrap · $(nome_da_distro)" --yes-button Instalar --no-button Cancelar \
         --scrolltext --yesno "$texto" 20 76
 }

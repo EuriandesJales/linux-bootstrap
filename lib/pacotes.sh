@@ -1,0 +1,111 @@
+# Instalação de pacotes por nome genérico. Cada arquivo de distros/ define:
+#   pkg_nome GENERICO      nomes na distro; "a|b" são alternativas; status 1 se desconhecido
+#   pkg_tem NOME           já instalado?
+#   pkg_disponivel NOME    existe nos repositórios?
+#   pkg_lista_atualiza     atualiza a lista de pacotes
+#   pkg_instala NOME...    instala
+#   pkg_simula NOME...     mostra o que a instalação mudaria, sem mudar
+#   AVISO_DISTRO           texto mostrado antes de confirmar
+# shellcheck shell=bash
+
+# Usado nos testes: toda distro precisa conhecer todos estes nomes.
+# shellcheck disable=SC2034
+PACOTES_GENERICOS='whiptail git curl wget compiladores python flatpak zsh tmux micro alacritty fastfetch
+    docker podman distrobox qemu libvirt virt-manager uefi tpm 7zip virtualbox libs32 wine winetricks'
+
+LISTA_ATUALIZADA=0
+DISPENSADOS=''
+
+pkg_atualiza() {
+    [ $LISTA_ATUALIZADA -eq 0 ] || return 0
+    LISTA_ATUALIZADA=1
+    pkg_lista_atualiza || warn "não consegui atualizar a lista de pacotes; usando a que existe."
+}
+
+# _resolve "a|b": a alternativa instalada; senão, a primeira disponível; senão, a primeira.
+_resolve() {
+    local -a nomes
+    local n
+    IFS='|' read -ra nomes <<<"$1"
+    if [ ${#nomes[@]} -gt 1 ]; then
+        for n in "${nomes[@]}"; do pkg_tem "$n" && echo "$n" && return; done
+        for n in "${nomes[@]}"; do pkg_disponivel "$n" && echo "$n" && return; done
+    fi
+    echo "${nomes[0]}"
+}
+
+# _faltam GENERICO...: nomes da distro que ainda não estão instalados.
+_faltam() {
+    local g n nomes
+    for g in "$@"; do
+        nomes=$(pkg_nome "$g") || {
+            echo "$g"
+            continue
+        }
+        for n in $nomes; do
+            n=$(_resolve "$n")
+            pkg_tem "$n" || echo "$n"
+        done
+    done
+}
+
+# pacotes_ok GENERICO...: todos instalados, ou dispensados por não existirem na distro.
+pacotes_ok() {
+    local g
+    for g in "$@"; do
+        case " $DISPENSADOS " in *" $g "*) continue ;; esac
+        [ -z "$(_faltam "$g")" ] || return 1
+    done
+}
+
+# instala GENERICO...: se o grupo falhar, tenta um a um, para um pacote ruim não travar os outros.
+instala() {
+    local n status=0
+    local -a nomes
+    [ -n "$(_faltam "$@")" ] || return 0
+    pkg_atualiza
+    mapfile -t nomes < <(_faltam "$@")
+    [ ${#nomes[@]} -gt 0 ] || return 0
+    pkg_instala "${nomes[@]}" && return 0
+    [ ${#nomes[@]} -gt 1 ] || {
+        erro "não consegui instalar: ${nomes[0]}"
+        return 1
+    }
+    for n in "${nomes[@]}"; do
+        pkg_tem "$n" || pkg_instala "$n" || {
+            erro "não consegui instalar: $n"
+            status=1
+        }
+    done
+    return $status
+}
+
+# opcional GENERICO...: o que não existe na distro vira aviso, não falha.
+opcional() {
+    local g n status=0
+    for g in "$@"; do
+        [ -n "$(_faltam "$g")" ] || continue
+        pkg_atualiza
+        for n in $(_faltam "$g"); do
+            if ! pkg_disponivel "$n"; then
+                DISPENSADOS+=" $g"
+                anota "$g não existe nos repositórios desta distribuição e ficou de fora."
+                continue 2
+            fi
+        done
+        instala "$g" || status=1
+    done
+    return $status
+}
+
+# item_pacotes ID GENERICO...: declara um item que só instala pacotes.
+item_pacotes() {
+    local id=$1
+    shift
+    eval "item_${id}_ok() { pacotes_ok $*; }; item_$id() { instala $*; }"
+}
+item_opcional() {
+    local id=$1
+    shift
+    eval "item_${id}_ok() { pacotes_ok $*; }; item_$id() { opcional $*; }"
+}

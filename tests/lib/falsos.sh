@@ -21,6 +21,7 @@ falso_script() {
 # falso NOME [STATUS] [SAIDA]
 falso() {
     printf '%s' "${3:-}" >"$FALSOS/.$1.saida"
+    # shellcheck disable=SC2016  # quem expande é o comando falso
     printf 'cat "$FALSOS/.%s.saida"\nexit %s\n' "$1" "${2:-0}" | falso_script "$1"
 }
 
@@ -57,4 +58,4 @@ F
     falso_sudo
 }
 menu() { bash "$RAIZ/bootstrap.sh" "$@" 2>&1; }
-feitos() { (cd "$HOME" && ls feito.* 2>/dev/null | tr '\n' ' '); }
+feitos() { find "$HOME" -maxdepth 1 -name 'feito.*' -printf '%f\n' | sort | tr '\n' ' '; }

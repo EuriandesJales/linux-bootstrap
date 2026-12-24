@@ -5,7 +5,7 @@ set -u
 
 BOOTSTRAP_DIR=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
 export LOG_PASTA=linux-bootstrap
-for _arquivo in devbox/lib/{log,ambiente,arquivos,passo}.sh lib/{itens,menu,sistema}.sh; do
+for _arquivo in devbox/lib/{log,ambiente,arquivos,passo}.sh lib/{itens,menu,sistema,pacotes}.sh; do
     # shellcheck source=/dev/null
     . "$BOOTSTRAP_DIR/$_arquivo" || exit 1
 done
@@ -41,6 +41,7 @@ _uso_invalido() {
     return 64
 }
 
+# shellcheck disable=SC2034  # as opções também são lidas pelas seções
 le_opcoes() {
     ACAO=instalar SECOES_ESCOLHIDAS=''
     OPT_YES=0 OPT_DRY_RUN=0 OPT_DOCKER_GROUP=0 OPT_PERMITIR_KERNEL=0 OPT_BASE_DEVBOX=''
@@ -126,7 +127,7 @@ confirma() {
         return
     fi
     local resposta
-    printf '%s\n' "Vou instalar:" "${ESCOLHIDOS[@]#*|}"
+    printf '%s\n' "Vou instalar:" "${ESCOLHIDOS[@]#*|}" "$AVISO_DISTRO"
     read -rp "Continuar? [s/N] " resposta
     [[ $resposta == [sS]* ]]
 }
