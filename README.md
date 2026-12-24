@@ -1,16 +1,24 @@
-# Linux Workstation Automation
+# linux-bootstrap
 
-Conjunto de scripts modulares em **Bash** desenvolvidos para automatizar o setup de ambientes de desenvolvimento em distribuições baseadas em **Arch** e **Debian**[cite: 2].
+Scripts em Bash para preparar computadores e levar o terminal de trabalho para containers, VMs e WSL.
 
-## ✨ Funcionalidades:
-*   **Instalação Automatizada:** Suporte para gerenciadores `pacman`, `apt`, `yay` e `flatpak`[cite: 2].
-*   **Setup Reprodutível:** Configuração rápida de pacotes e ferramentas essenciais após formatação[cite: 2].
-*   **Ambiente Dev:** Instalação de compiladores, editores e utilitários de sistema[cite: 2].
+> **Leia antes de rodar.** Os scripts instalam pacotes e mudam configurações do sistema.
 
-## Como modificar?
-para adicionar mais softwares basta colocar o nome do pacote na lista do seus respectivo gerenciador de pacotes.
+O projeto está sendo reorganizado. O plano está em
+[`docs/superpowers/specs/2026-12-23-linux-bootstrap.md`](docs/superpowers/specs/2026-12-23-linux-bootstrap.md).
 
-## 🔧 Uso:
+## Pastas
+
+| Pasta | Conteúdo |
+| --- | --- |
+| `legado/` | Scripts antigos de pós-instalação (openSUSE, Arch/CachyOS, Pop!\_OS), até a troca terminar |
+| `extras/` | Personalização do desktop: rice do openSUSE e configuração do i3 |
+| `tests/` | Testes automáticos: `bash tests/run-unit.sh` |
+| `docs/` | Design e planos |
+
+Os scripts de `legado/`, sobretudo os de Arch e Pop!\_OS, têm problemas conhecidos, listados em
+"Problemas a não levar adiante" no plano acima.
+
 ```bash
-chmod +x nome-script.sh
-./nome-script.sh
+bash legado/post-install-opensuse.sh
+```
