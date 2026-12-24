@@ -35,7 +35,7 @@ escolhe_secoes() {
         [ "$s" != base ] || marcada=ON
         linhas+=("$s" "$(printf '%-19s %s' "${!t}" "${!r}")" "$marcada")
     done
-    _whiptail --notags --separate-output --checklist "Espaço marca, Enter confirma, Esc cancela." 18 76 8 "${linhas[@]}"
+    _whiptail --notags --separate-output --checklist "Espaço marca, Tab muda de botão, Enter confirma." 18 76 8 "${linhas[@]}"
 }
 
 # escolhe_itens SECAO

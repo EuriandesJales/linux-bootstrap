@@ -17,7 +17,7 @@ ajuda() {
     cat <<EOF
 Uso: ./bootstrap.sh [opções]
 
-Sem opções, abre o menu. Espaço marca, Enter confirma e Esc cancela.
+Sem opções, abre o menu. Espaço marca, Tab muda de botão e Enter confirma.
 
   --secoes=A,B         instala as seções sem abrir o menu
   --yes                não pede confirmação (só com --secoes)

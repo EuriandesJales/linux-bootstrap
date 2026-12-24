@@ -36,3 +36,32 @@ mantem_sudo() {
     trap encerra_sudo EXIT
 }
 encerra_sudo() { kill "$SUDO_PID" 2>/dev/null; }
+
+# --- Serviços ---
+tem_systemd() { [ -d "${SYSTEMD_RUN:-/run/systemd/system}" ]; }
+servico_existe() { systemctl cat "$1" >/dev/null 2>&1; }
+servico_ligado() {
+    tem_systemd && systemctl is-active --quiet "$1" && systemctl is-enabled --quiet "$1"
+}
+# servico_liga UNIDADE...
+servico_liga() {
+    if ! tem_systemd; then
+        erro "o systemd não está em execução; não dá para ligar: $*"
+        return 1
+    fi
+    roda sudo systemctl enable --now "$@"
+}
+
+# --- Grupos ---
+usuario() { id -un; }
+grupo_tem() {
+    local membros
+    membros=$(getent group "$1" | cut -d: -f4)
+    case ",$membros," in *",${USER:-$(usuario)},"*) ;; *) return 1 ;; esac
+}
+grupo_entra() {
+    ! grupo_tem "$1" || return 0
+    getent group "$1" >/dev/null || roda sudo groupadd --system "$1" || return 1
+    roda sudo usermod -aG "$1" "${USER:-$(usuario)}" || return 1
+    anota "Saia da sessão e entre de novo para os grupos novos valerem."
+}

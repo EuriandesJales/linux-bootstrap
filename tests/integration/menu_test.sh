@@ -30,7 +30,7 @@ test_prepara() {
 }
 
 test_cancel_changes_nothing() {
-    # Com o whiptail presente, Esc na primeira tela não muda nada.
+    # Com o whiptail presente, o botão Cancelar da primeira tela não muda nada.
     como_ana '. repo/bootstrap.sh; confere_maquina; pkg_atualiza; pkg_instala $(pkg_nome whiptail)' || _falha "sem whiptail"
     lista_pacotes >/tmp/antes
     # O whiptail descarta o que for digitado antes de a tela abrir.
@@ -41,12 +41,12 @@ test_cancel_changes_nothing() {
             sleep 0.5
         done
         sleep 1
-        printf '\033'
+        printf '\t'; sleep 0.3; printf '\t'; sleep 0.3; printf '\r'
         sleep 3
     } | como_ana 'TERM=xterm timeout 40 script -qec repo/bootstrap.sh /dev/null' >/tmp/tela || _falha "status $?" "$(tail -c 600 /tmp/tela)"
     grep -aq 'Sistema base' /tmp/tela || _falha "o menu não abriu" "$(tail -c 600 /tmp/tela)"
     grep -aq cancelado /tmp/tela || _falha "não cancelou" "$(tail -c 600 /tmp/tela)"
-    lista_pacotes | cmp - /tmp/antes || _falha "algo foi instalado"
+    [ "$(lista_pacotes)" = "$(cat /tmp/antes)" ] || _falha "algo foi instalado"
     assert_no_file /home/ana/.local/state
 }
 
@@ -61,7 +61,7 @@ test_second_run_changes_nothing() {
     lista_pacotes >/tmp/antes
     menu --secoes=base --yes >/tmp/segunda || _falha "status $?"
     assert_eq 10 "$(grep -c 'já pronto' /tmp/segunda)"
-    lista_pacotes | cmp - /tmp/antes || _falha "pacotes mudaram"
+    [ "$(lista_pacotes)" = "$(cat /tmp/antes)" ] || _falha "pacotes mudaram"
 }
 
 test_all_flatpak_ids_exist() {
