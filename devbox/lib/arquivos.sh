@@ -198,3 +198,17 @@ clone_pinned() {
 clone_current() {
     [ -d "$2/.git" ] && [ "$(git -C "$2" rev-parse HEAD 2>/dev/null)" = "$1" ]
 }
+
+# Verdadeiro se DESTINO é exatamente o que write_managed gravaria a partir de ORIGEM.
+managed_current() {
+    manifest_has file "$2" && [ -f "$2" ] && { echo "$MARCA_DEVBOX" && cat "$1"; } | cmp -s - "$2"
+}
+
+# Verdadeiro se todos os arquivos de ORIGEM estão iguais em DESTINO.
+managed_dir_current() {
+    local rel
+    manifest_has dir "$2" && [ -d "$2" ] || return 1
+    while IFS= read -r rel; do
+        _ignorado "$rel" || cmp -s "$1/$rel" "$2/$rel" || return 1
+    done < <(cd "$1" && find . -type f)
+}

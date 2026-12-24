@@ -92,3 +92,16 @@ resolve_home() {
         getent passwd "$(id -u)" | cut -d: -f6
     fi
 }
+
+shell_de_login() { getent passwd "$(id -u)" | cut -d: -f7; }
+
+# muda_shell USUARIO SHELL
+muda_shell() {
+    if tem usermod; then
+        run_priv usermod -s "$2" "$1"
+    elif tem chsh; then
+        run_priv chsh -s "$2" "$1"
+    else
+        return 1
+    fi
+}

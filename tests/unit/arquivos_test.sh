@@ -210,3 +210,22 @@ test_restore_backup_never_nests_into_existing_dir() {
     assert_eq "" "$(ls "$HOME/nvim")"
     assert_eq 1 "$(_conta 'nvim.devbox-bak.*')"
 }
+
+test_managed_current() {
+    echo v1 > origem
+    assert_status 1 managed_current origem "$HOME/.zshrc"
+    write_managed origem "$HOME/.zshrc"
+    assert_status 0 managed_current origem "$HOME/.zshrc"
+    echo v2 > origem
+    assert_status 1 managed_current origem "$HOME/.zshrc"
+}
+
+test_managed_dir_current() {
+    _pasta_nvim
+    assert_status 0 managed_dir_current origem "$HOME/nvim"
+    echo meu > "$HOME/nvim/extra.lua"
+    echo mudou > "$HOME/nvim/lazy-lock.json"
+    assert_status 0 managed_dir_current origem "$HOME/nvim"
+    echo v2 > origem/init.lua
+    assert_status 1 managed_dir_current origem "$HOME/nvim"
+}

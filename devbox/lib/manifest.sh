@@ -10,7 +10,7 @@ devbox_home() { echo "${DEVBOX_HOME:-$(resolve_home)/.devbox}"; }
 _manifesto() { echo "$(devbox_home)/manifest"; }
 
 manifest_has() {
-    grep -qxF -- "$1"$'\t'"$2" "$(_manifesto)" 2>/dev/null
+    grep -qxF -- "$1"$'\t'"$2" "$(_manifesto)" 2>/dev/null || return 1
 }
 
 manifest_add() {

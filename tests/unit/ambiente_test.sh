@@ -86,3 +86,15 @@ test_resolve_home_without_HOME() {
     assert_eq "$esperado" "$(unset HOME; resolve_home)"
     assert_eq "$esperado" "$(HOME='' resolve_home)"
 }
+
+test_muda_shell_uses_available_tool() {
+    detect_privilege() { echo root; }
+    tem() { [ "$1" = usermod ]; }
+    usermod() { echo "usermod $*"; }
+    chsh() { echo "chsh $*"; }
+    assert_eq "usermod -s /bin/zsh ana" "$(muda_shell ana /bin/zsh)"
+    tem() { [ "$1" = chsh ]; }
+    assert_eq "chsh -s /bin/zsh ana" "$(muda_shell ana /bin/zsh)"
+    tem() { return 1; }
+    assert_status 1 muda_shell ana /bin/zsh
+}
