@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# CLI do devbox. Use `sh devbox.sh` para instalar: ele prepara a máquina e chama este arquivo.
+set -u
+
+DEVBOX_DIR=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
+for _biblioteca in log args ambiente manifest pkg arquivos passo uninstall check; do
+    # shellcheck source=/dev/null
+    . "$DEVBOX_DIR/lib/$_biblioteca.sh" || exit 1
+done
+
+MODULOS_PADRAO='base shell devtools editor optional'
+
+confere_maquina() {
+    require_x86_64 && detect_family >/dev/null || return 1
+    if [ "$OPT_DRY_RUN" -eq 0 ] && [ "$(detect_privilege)" = none ]; then
+        erro "precisa de root ou sudo para instalar pacotes"
+        return 77
+    fi
+}
+
+resumo() {
+    titulo "Resumo"
+    ok "prontos: $PASSOS_OK"
+    [ -z "$MISSING_OPTIONAL" ] || warn "opcionais que não entraram: $MISSING_OPTIONAL"
+    if [ -n "$PASSOS_FALHOS" ]; then
+        erro "falharam: $PASSOS_FALHOS"
+        info "Rode o mesmo comando de novo para tentar só o que faltou."
+    fi
+    [ "$DEVBOX_LOG" = /dev/null ] || info "Log: $DEVBOX_LOG"
+}
+
+run_install() {
+    local modulo
+    confere_maquina || return
+    if [ "${DEVBOX_EUID:-$(id -u)}" -eq 0 ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
+        warn "instalando para o root, não para $SUDO_USER. Para instalar na sua conta, rode sem sudo."
+    fi
+    # shellcheck source=/dev/null
+    . "${DEVBOX_PINS:-$DEVBOX_DIR/pins/versions.env}" || return 1
+    log_init || return 1
+    PATH="$(devbox_home)/bin:$HOME/.local/bin:$PATH"
+    [ "$OPT_DRY_RUN" -eq 1 ] || pkg_concilia
+
+    # DEVBOX_MODULES escolhe os módulos; vazio não roda nenhum. Usado nos testes.
+    for modulo in ${DEVBOX_MODULES-$MODULOS_PADRAO}; do
+        titulo "$modulo"
+        # shellcheck source=/dev/null
+        if [ -f "$DEVBOX_DIR/modules/$modulo.sh" ] && . "$DEVBOX_DIR/modules/$modulo.sh"; then
+            "module_${modulo}_install"
+        else
+            erro "módulo inexistente: $modulo"
+            PASSOS_FALHOS="${PASSOS_FALHOS:+$PASSOS_FALHOS }$modulo"
+        fi
+    done
+
+    [ "$OPT_DRY_RUN" -eq 1 ] || resumo
+    [ -z "$PASSOS_FALHOS" ]
+}
+
+main() {
+    HOME=$(resolve_home)
+    export HOME
+    parse_args "$@" || return
+    case "$DEVBOX_ACTION" in
+        help) usage ;;
+        install) run_install ;;
+        uninstall) run_uninstall ;;
+        check) run_check "$OPT_FILE" ;;
+    esac
+}
+
+# Só executa quando chamado direto: os testes carregam este arquivo com `.`.
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+    # O exit no mesmo bloco evita que o bash volte a ler este arquivo, que pode ter mudado.
+    main "$@"
+    exit
+fi

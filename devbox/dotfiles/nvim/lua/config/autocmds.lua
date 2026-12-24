@@ -1,0 +1,1 @@
+-- Autocomandos. Os padrão estão em https://www.lazyvim.org/configuration/general

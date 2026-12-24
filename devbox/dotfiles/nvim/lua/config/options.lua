@@ -1,0 +1,1 @@
+-- Opções do Neovim. As padrão estão em https://www.lazyvim.org/configuration/general

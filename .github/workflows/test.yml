@@ -1,0 +1,35 @@
+name: Testes
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unitarios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash tests/run-unit.sh
+
+  integracao:
+    name: ${{ matrix.teste }} (${{ matrix.imagem }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        imagem: ["alpine:latest", "debian:stable-slim", "ubuntu:24.04"]
+        teste: [bootstrap, base, usuario, shell, devtools, editor, optional, check, roundtrip]
+        include:
+          - imagem: "debian:12-slim"
+            teste: editor
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash tests/run-in-container.sh "$IMAGEM" "tests/integration/${TESTE}_test.sh"
+        env:
+          IMAGEM: ${{ matrix.imagem }}
+          TESTE: ${{ matrix.teste }}

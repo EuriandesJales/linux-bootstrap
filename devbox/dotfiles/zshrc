@@ -1,0 +1,52 @@
+# Instalado pelo devbox. Suas personalizações vão em ~/.zshrc.local, que nunca é alterado.
+
+. ~/.devbox/env.sh
+_plugins=~/.devbox/zsh/plugins
+
+# O tmux e o terminal do Neovim abrem o shell indicado aqui.
+export SHELL=$(command -v zsh)
+export EDITOR=nvim
+
+HISTFILE=~/.zsh_history
+HISTSIZE=50000
+SAVEHIST=50000
+setopt SHARE_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE INTERACTIVE_COMMENTS
+
+# Teclas no estilo emacs, mesmo com EDITOR=nvim.
+bindkey -e
+
+# Completar com Tab: menu navegável e sem diferenciar maiúsculas.
+fpath=($_plugins/zsh-completions/src $fpath)
+autoload -Uz compinit && compinit -i -d ~/.devbox/zcompdump
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
+
+# fzf: Ctrl-R no histórico, Ctrl-T em arquivos, Alt-C em pastas.
+# Sem terminal (zsh -ic num script) não há teclas para configurar, e o fzf reclama.
+if [[ ! -t 0 ]]; then
+    :
+elif fzf --zsh </dev/null >/dev/null 2>&1; then
+    source <(fzf --zsh)
+elif [[ -f /usr/share/doc/fzf/examples/key-bindings.zsh ]]; then
+    source /usr/share/doc/fzf/examples/key-bindings.zsh
+fi
+
+source $_plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+source $_plugins/zsh-history-substring-search/zsh-history-substring-search.zsh
+# Setas para cima e para baixo procuram no histórico pelo que já foi digitado.
+bindkey '^[[A' history-substring-search-up '^[OA' history-substring-search-up
+bindkey '^[[B' history-substring-search-down '^[OB' history-substring-search-down
+
+if (( $+commands[eza] )); then
+    alias ls=eza ll='eza -l'
+else
+    alias ll='ls -lh'
+fi
+
+(( $+commands[starship] )) && eval "$(starship init zsh)"
+
+[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
+
+# Precisa ser o último plugin.
+source $_plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+unset _plugins
