@@ -34,15 +34,25 @@ _devbox_casa() { echo "$HOME/.local/share/$(_devbox_nome)"; }
 item_devbox_container_ok() {
     [ -e "$(_devbox_casa)/.devbox-instalado" ] && tem podman && podman container exists "$(_devbox_nome)"
 }
+
+# O Distrobox 1.7 (Ubuntu 24.04) para na preparação do Alpine 3.24 ou mais novo: o chpasswd recusa a senha
+# provisória que ele gera. Como faz o Distrobox 1.8, a recusa é ignorada, só durante a preparação.
+_tolera_chpasswd() {
+    mkdir -p "$1" &&
+        printf '#!/bin/sh\n/usr/sbin/chpasswd "$@" || true\n' >"$1/.chpasswd-provisorio" &&
+        chmod +x "$1/.chpasswd-provisorio" || return 1
+    ajuste=(--pre-init-hooks "cp $1/.chpasswd-provisorio /usr/local/bin/chpasswd")
+}
+
 item_devbox_container() {
     local nome casa imagem versao repo=$BOOTSTRAP_DIR
+    local -a ajuste=()
     nome=$(_devbox_nome) casa=$(_devbox_casa)
     case "$nome" in
         *alpine)
             imagem=docker.io/library/alpine:latest
-            # O Distrobox 1.7 não prepara o Alpine 3.25: o chpasswd novo recusa a senha que ele gera.
             versao=$(distrobox version 2>/dev/null)
-            version_ge "${versao##* }" 1.8 || imagem=docker.io/library/alpine:3.23
+            version_ge "${versao##* }" 1.8 || _tolera_chpasswd "$casa" || return 1
             ;;
         *) imagem=docker.io/library/debian:stable ;;
     esac
@@ -51,13 +61,17 @@ item_devbox_container() {
     export DBX_CONTAINER_MANAGER=podman
     mkdir -p "$casa" || return 1
     if ! podman container exists "$nome"; then
-        roda distrobox create --yes --name "$nome" --image "$imagem" --home "$casa" || return 1
+        roda distrobox create --yes --name "$nome" --image "$imagem" --home "$casa" "${ajuste[@]}" || return 1
         info "preparando o container..."
         if ! roda distrobox enter --no-tty "$nome" -- true; then
             # Sem isto, as próximas tentativas usariam o container quebrado. A pasta pessoal fica.
             roda podman rm -f "$nome"
             erro "o container não iniciou."
             return 1
+        fi
+        if [ ${#ajuste[@]} -gt 0 ]; then
+            roda distrobox enter --no-tty "$nome" -- sudo rm -f /usr/local/bin/chpasswd
+            rm -f "$casa/.chpasswd-provisorio"
         fi
     fi
     info "instalando o devbox no container; leva alguns minutos..."

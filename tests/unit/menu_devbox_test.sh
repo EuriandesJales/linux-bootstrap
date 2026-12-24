@@ -68,12 +68,19 @@ F
     assert_eq 'usermod --add-subuids 165536-231071 --add-subgids 165536-231071 ana' "$(grep ^usermod "$CHAMADAS")"
 }
 
-# O Distrobox 1.7 (Ubuntu 24.04) não prepara containers do Alpine 3.25: o chpasswd novo recusa a senha dele.
-test_old_distrobox_uses_older_alpine() {
+# O Distrobox 1.7 (Ubuntu 24.04) gera uma senha que o chpasswd do Alpine 3.24+ recusa.
+test_old_distrobox_tolerates_new_chpasswd() {
     OPT_BASE_DEVBOX=alpine
     falso distrobox 0 'distrobox: 1.7.0'
+    item_devbox_container >/dev/null || _falha "status $?"
+    assert_contains "$(grep '^distrobox create' "$CHAMADAS")" '--pre-init-hooks cp '
+    assert_contains "$(chamadas)" 'sudo rm -f /usr/local/bin/chpasswd'
+}
+test_new_distrobox_needs_no_workaround() {
+    OPT_BASE_DEVBOX=alpine
+    falso distrobox 0 'distrobox: 1.8.2.2'
     item_devbox_container >/dev/null
-    assert_contains "$(chamadas)" '--image docker.io/library/alpine:3.23'
+    assert_not_contains "$(chamadas)" chpasswd
 }
 test_new_container_that_does_not_start_is_removed() {
     falso_script distrobox <<'F'
