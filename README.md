@@ -47,7 +47,8 @@ Antes e depois:
 - **Arch e CachyOS:** o sistema inteiro é atualizado antes (`pacman -Syu`).
 - **openSUSE Tumbleweed:** atualize com `sudo zypper dup` e reinicie antes, se faz tempo que não atualiza.
 - **Snapshot:** se o snapper ou o Timeshift já estiver configurado, um snapshot do sistema é criado antes de
-  instalar. Se ele falhar, nada é instalado. Sem essas ferramentas, o script avisa e segue.
+  instalar. Se ele falhar, nada é instalado. Sem essas ferramentas, o script avisa e segue. No openSUSE, ele
+  vale pela instalação inteira: o snapper não cria mais dois a cada pacote, que encheriam a partição de boot.
 - **Grupos `libvirt`, `wireshark`, `vboxusers` e `docker`:** só valem depois de sair da sessão e entrar de novo.
 - **VirtualBox e módulo do kernel:** podem precisar de reinício ou, com Secure Boot, do registro da chave.
 - **Controles na Steam:** depois de instalar, feche a Steam pelo menu dela, abra de novo e reconecte o controle.

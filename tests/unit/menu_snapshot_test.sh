@@ -53,3 +53,22 @@ test_timeshift_only_when_configured() {
     menu --secoes=base --yes >/dev/null
     assert_contains "$(chamadas)" 'timeshift --create --scripted'
 }
+
+# O snapper do openSUSE cria dois snapshots a cada pacote instalado. No systemd-boot, cada um põe um initrd de
+# 30 MB ou mais na partição de boot, que enche. Com o snapshot desta execução já criado, eles sobram.
+test_zypper_adds_no_snapshot_per_package() {
+    . "$RAIZ/bootstrap.sh"
+    . "$RAIZ/distros/opensuse.sh"
+    OPT_DRY_RUN=0
+    falso_script zypper <<'F'
+echo "${DISABLE_SNAPPER_ZYPP_PLUGIN:-ligado}" >>"$HOME/plugin"
+F
+    SNAPSHOT_PRE=41
+    pkg_instala tmux || _falha "status $?"
+    assert_eq 1 "$(cat "$HOME/plugin")"
+    # Sem ele, como em --sem-snapshot, vale o que o sistema já faz.
+    rm "$HOME/plugin"
+    SNAPSHOT_PRE=''
+    pkg_instala tmux || _falha "status $?"
+    assert_eq ligado "$(cat "$HOME/plugin")"
+}

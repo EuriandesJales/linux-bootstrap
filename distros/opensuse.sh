@@ -60,9 +60,13 @@ pkg_repo() {
 # Status 7: outro programa está usando o zypper. De 100 a 103: instalou, com um recado.
 _zypper() {
     local n status
+    local -a zypper=(zypper)
+    # O snapper cria dois snapshots a cada pacote e, no systemd-boot, cada um ocupa 30 MB ou mais da partição
+    # de boot, que é pequena. O snapshot feito no início já cobre todos.
+    [ -z "${SNAPSHOT_PRE:-}" ] || zypper=(env DISABLE_SNAPPER_ZYPP_PLUGIN=1 zypper)
     for n in {1..30}; do
         status=0
-        roda sudo zypper --non-interactive "$@" || status=$?
+        roda sudo "${zypper[@]}" --non-interactive "$@" || status=$?
         [ $status -eq 7 ] || break
         [ "$n" -gt 1 ] || warn "outro programa está instalando pacotes; esperando ele terminar..."
         sleep "${ESPERA_TRAVA:-10}"
