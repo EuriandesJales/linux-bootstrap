@@ -33,10 +33,14 @@ _uv() {
     return $status
 }
 
+_comando_ok() { [ "$(readlink "$(devbox_home)/bin/devbox")" = "$DEVBOX_DIR/bin/devbox" ]; }
+_comando() { link_bin "$DEVBOX_DIR/bin/devbox" devbox; }
+
 module_base_install() {
     passo pacotes-base "pacotes básicos ($BASE_PACOTES)" _base_pacotes_ok _base_pacotes
     passo compilador "compilador C" _compilador_ok _compilador
     passo fd "comando fd" _fd_ok _fd
     passo btop "btop (opcional)" _btop_ok _btop
     passo uv "uv $UV_VERSION" _uv_ok _uv
+    passo comando "comando devbox" _comando_ok _comando
 }
