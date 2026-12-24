@@ -47,6 +47,7 @@ _aur() {
     _distro arch
     . "$RAIZ/secoes/jogos.sh"
     falso makepkg
+    falso pacman
     falso_script git <<F
 case "\$*" in *clone*) mkdir -p "\${@: -1}"; echo 'pkgname=marca-do-pkgbuild' >"\${@: -1}/PKGBUILD" ;; *rev-parse*) echo $1 ;; esac
 F
@@ -98,4 +99,11 @@ test_wine_missing_is_warning() {
     item_wine 2>/dev/null || _falha "status $?"
     item_wine_ok || _falha "deveria contar como resolvido"
     assert_contains "${AVISOS[*]}" wine
+}
+
+test_existing_wine_is_kept() {
+    . "$RAIZ/secoes/jogos.sh"
+    pkg_tem() { return 1; }
+    falso wine
+    item_wine_ok || _falha "o WineHQ deveria contar como pronto"
 }

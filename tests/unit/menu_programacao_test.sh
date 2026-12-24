@@ -7,6 +7,7 @@ _distro ubuntu
 instala() { echo "instala $*" >>"$CHAMADAS"; }
 flatpak_instala() { echo "flatpak_instala $*" >>"$CHAMADAS"; }
 
+pkg_tem() { return 1; }
 _docker_pronto() {
     falso docker
     mkdir -p "$HOME/sd"
@@ -57,4 +58,14 @@ test_vscode_warns_about_sandbox() {
     item_vscode
     assert_contains "$(chamadas)" 'flatpak_instala com.visualstudio.code'
     assert_contains "${AVISOS[*]}" 'VS Code'
+}
+
+test_docker_without_compose_is_not_ready() {
+    . "$RAIZ/secoes/programacao.sh"
+    _docker_pronto
+    falso systemctl
+    pkg_tem() { [ "$1" = docker.io ]; }
+    assert_status 1 item_docker_ok
+    item_docker
+    assert_contains "$(chamadas)" 'instala docker'
 }

@@ -29,9 +29,11 @@ Antes: faça um snapshot ou backup, atualize o sistema e reinicie.
 11. `./bootstrap.sh --secoes=virtualbox --yes` e reinicie. Uma máquina virtual do VirtualBox liga.
 12. Com Secure Boot ligado, `sudo modprobe vboxdrv` funciona, ou o resumo explicou o que fazer.
 
+13. Com o Docker instalado e ligado, uma VM do KVM acessa a internet.
+
 ## Devbox
 
-13. `./bootstrap.sh --secoes=devbox --yes` e depois `distrobox enter devbox-debian -- zsh`. O `nvim` abre, e o
+14. `./bootstrap.sh --secoes=devbox --yes` e depois `distrobox enter devbox-debian -- zsh`. O `nvim` abre, e o
     `~/.zshrc` do computador não mudou.
 
 ## Resultado

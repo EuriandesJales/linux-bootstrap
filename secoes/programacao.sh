@@ -25,12 +25,16 @@ item_wireshark() {
 }
 
 # Vale qualquer Docker já instalado: o da distro, o Docker CE ou o atalho do Podman, que não tem serviço.
+_docker_da_distro() { pkg_tem "$(pkg_nome docker | cut -d' ' -f1)"; }
 item_docker_ok() {
     tem docker && tem_systemd || return 1
+    ! _docker_da_distro || pacotes_ok docker || return 1
     servico_ligado docker.service || ! servico_existe docker.service
 }
 item_docker() {
-    tem docker || instala docker || return 1
+    if ! tem docker || _docker_da_distro; then
+        instala docker || return 1
+    fi
     servico_liga docker.service || return 1
     [ "$OPT_DOCKER_GROUP" -eq 1 ] || anota "Use o Docker com sudo. Para dispensar o sudo, veja --docker-group no --help."
 }

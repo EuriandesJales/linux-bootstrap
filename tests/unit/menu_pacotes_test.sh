@@ -97,11 +97,64 @@ F
     assert_contains "$(cat "$HOME/erro")" 'outro programa'
 }
 
-test_apt_waits_for_lock() {
+# Qualquer trava do apt: a das listas não obedece ao DPkg::Lock::Timeout.
+test_apt_waits_for_any_lock() {
+    _distro ubuntu
+    falso_script apt-get <<'F'
+[ "$(grep -c ^apt-get "$CHAMADAS")" -ge 3 ] || { echo 'E: Could not get lock /var/lib/apt/lists/lock. It is held by process 9'; exit 100; }
+F
+    pkg_lista_atualiza 2>"$HOME/erro" || _falha "status $?"
+    assert_eq 1 "$(grep -c 'outro programa' "$HOME/erro")"
+}
+test_apt_other_errors_do_not_wait() {
+    _distro ubuntu
+    falso apt-get 100 'E: Unable to locate package x'
+    assert_status 1 pkg_instala x
+    assert_eq 1 "$(grep -c ^apt-get "$CHAMADAS")"
+}
+test_apt_never_removes_packages() {
     _distro ubuntu
     falso apt-get
-    pkg_instala zsh
-    assert_contains "$(chamadas)" 'DPkg::Lock::Timeout=300'
+    pkg_instala wine
+    assert_contains "$(chamadas)" --no-remove
+}
+
+test_failed_refresh_is_not_missing_package() {
+    _distro ubuntu
+    falso apt-get 100
+    falso apt-cache
+    falso dpkg-query 1
+    assert_status 1 opcional wine
+    opcional wine 2>/dev/null
+    ! pacotes_ok wine || _falha "falha de rede não pode virar pronto"
+}
+
+test_arch_failed_upgrade_blocks_installs() {
+    _distro arch
+    falso_script pacman <<'F'
+case "$1" in -T | -Syu) exit 1 ;; esac
+F
+    assert_status 1 instala tmux
+    assert_eq "" "$(grep -E '^pacman -S ' "$CHAMADAS")"
+}
+
+test_arch_headers_survive_kernel_upgrade() {
+    export MODULOS="$HOME/modulos"
+    falso uname 0 7.3.1-2-cachyos
+    mkdir -p "$MODULOS/7.3.1-2-cachyos"
+    echo linux-cachyos >"$MODULOS/7.3.1-2-cachyos/pkgbase"
+    _distro arch
+    mv "$MODULOS/7.3.1-2-cachyos" "$MODULOS/7.3.2-1-cachyos"
+    assert_contains "$(pkg_nome virtualbox)" linux-cachyos-headers
+    _distro arch
+    assert_contains "$(pkg_nome virtualbox)" linux-cachyos-headers
+}
+
+test_opensuse_does_not_trust_new_keys() {
+    _distro opensuse
+    falso zypper
+    pkg_lista_atualiza
+    assert_not_contains "$(chamadas)" auto-import
 }
 
 test_arch_never_partial_upgrade() {

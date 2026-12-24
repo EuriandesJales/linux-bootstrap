@@ -6,6 +6,7 @@
 #   pkg_instala NOME...    instala
 #   pkg_simula NOME...     mostra o que a instalação mudaria, sem mudar
 #   AVISO_DISTRO           texto mostrado antes de confirmar
+#   EXIGE_LISTA            1 se nada pode ser instalado quando a atualização falha
 # shellcheck shell=bash
 
 # Usado nos testes: toda distro precisa conhecer todos estes nomes.
@@ -14,12 +15,22 @@ PACOTES_GENERICOS='whiptail git curl wget compiladores python flatpak zsh tmux m
     docker podman distrobox qemu libvirt virt-manager uefi tpm 7zip virtualbox libs32 wine winetricks'
 
 LISTA_ATUALIZADA=0
+LISTA_FALHOU=0
 DISPENSADOS=''
 
+# Status 1: a atualização falhou, e nesta distro não dá para instalar sem ela.
 pkg_atualiza() {
-    [ $LISTA_ATUALIZADA -eq 0 ] || return 0
-    LISTA_ATUALIZADA=1
-    pkg_lista_atualiza || warn "não consegui atualizar a lista de pacotes; usando a que existe."
+    if [ $LISTA_ATUALIZADA -eq 0 ]; then
+        LISTA_ATUALIZADA=1 LISTA_FALHOU=0
+        pkg_lista_atualiza || {
+            LISTA_FALHOU=1
+            warn "não consegui atualizar a lista de pacotes. Veja o motivo no log."
+        }
+    fi
+    [ $LISTA_FALHOU -eq 0 ] || [ "${EXIGE_LISTA:-0}" -eq 0 ] || {
+        erro "a atualização do sistema falhou; instalar pacotes sem ela pode quebrá-lo. Rode 'sudo pacman -Syu' e tente de novo."
+        return 1
+    }
 }
 
 # _resolve "a|b": a alternativa instalada; senão, a primeira disponível; senão, a primeira.
@@ -63,7 +74,7 @@ instala() {
     local n status=0
     local -a nomes
     [ -n "$(_faltam "$@")" ] || return 0
-    pkg_atualiza
+    pkg_atualiza || return 1
     mapfile -t nomes < <(_faltam "$@")
     [ ${#nomes[@]} -gt 0 ] || return 0
     pkg_instala "${nomes[@]}" && return 0
@@ -85,9 +96,14 @@ opcional() {
     local g n status=0
     for g in "$@"; do
         [ -n "$(_faltam "$g")" ] || continue
-        pkg_atualiza
+        pkg_atualiza || return 1
         for n in $(_faltam "$g"); do
             if ! pkg_disponivel "$n"; then
+                if [ $LISTA_FALHOU -eq 1 ]; then
+                    erro "não consegui consultar os repositórios para instalar $g."
+                    status=1
+                    continue 2
+                fi
                 DISPENSADOS+=" $g"
                 anota "$g não existe nos repositórios desta distribuição e ficou de fora."
                 continue 2

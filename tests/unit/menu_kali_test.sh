@@ -108,3 +108,16 @@ test_dry_run_never_asks_password() {
     item_kali_vm_ok
     assert_eq "" "$(grep '^sudo' "$CHAMADAS" | grep -v 'sudo -n')"
 }
+
+# No Ubuntu 22.04, o pacote 7zip só traz o comando 7zz.
+test_7zz_is_accepted() {
+    mv "$FALSOS/7z" "$FALSOS/7zz"
+    tem() { [ "$1" != 7z ] && command -v "$1" >/dev/null; }
+    item_kali_vm >/dev/null || _falha "status $?"
+    assert_contains "$(chamadas)" 'sudo 7zz x'
+}
+test_no_extractor_stops_before_download() {
+    tem() { case "$1" in 7z*) return 1 ;; esac; command -v "$1" >/dev/null; }
+    assert_status 1 item_kali_vm
+    assert_not_contains "$(chamadas)" wget
+}

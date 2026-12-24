@@ -84,6 +84,9 @@ le_opcoes() {
 
 tem_terminal() { [ -n "${BOOTSTRAP_TTY:-}" ] || { [ -t 0 ] && [ -t 2 ]; }; }
 
+# Os módulos do kernel em uso somem quando o pacote dele é atualizado.
+_kernel_presente() { [ -d "${MODULOS:-/usr/lib/modules}/$(uname -r)" ]; }
+
 confere_maquina() {
     if [ "${BOOTSTRAP_EUID:-$(id -u)}" -eq 0 ]; then
         erro "rode com o seu usuário, sem sudo. O script pede a senha quando precisar."
@@ -99,6 +102,8 @@ confere_maquina() {
     }
     # shellcheck source=/dev/null
     . "$BOOTSTRAP_DIR/distros/$DISTRO.sh"
+    KERNEL_PRESENTE=0
+    ! _kernel_presente || KERNEL_PRESENTE=1
 }
 
 # Preenche ESCOLHIDOS com linhas "SECAO ID|Rótulo". Status 1: a pessoa cancelou.
@@ -140,6 +145,8 @@ confirma() {
 
 resumo() {
     local linha
+    [ "$KERNEL_PRESENTE" -eq 0 ] || _kernel_presente ||
+        anota "O kernel foi atualizado. Reinicie e rode de novo: até lá, KVM, Docker e VirtualBox podem falhar."
     titulo "Resumo"
     ok "prontos: $PASSOS_OK"
     for linha in "${AVISOS[@]}"; do warn "$linha"; done

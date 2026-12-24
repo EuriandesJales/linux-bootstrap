@@ -10,12 +10,12 @@ pkg_nome() {
         python) echo python3 ;;
         micro) echo 'micro-editor|micro' ;;
         docker) echo docker docker-compose docker-buildx ;;
-        qemu) echo qemu qemu-tools qemu-hw-usb-host qemu-spice qemu-ui-spice-core ;;
+        qemu) echo qemu qemu-tools qemu-spice qemu-hw-usb-host qemu-hw-usb-redirect qemu-hw-display-virtio-vga ;;
         libvirt) echo libvirt libvirt-client libvirt-daemon-qemu libvirt-daemon-config-network dnsmasq ;;
         virt-manager) echo virt-manager virt-install ;;
         uefi) echo qemu-ovmf-x86_64 ;;
         tpm) echo swtpm ;;
-        virtualbox) echo virtualbox "virtualbox-kmp-$(_sabor_do_kernel)" ;;
+        virtualbox) echo virtualbox virtualbox-qt "virtualbox-kmp-$(_sabor_do_kernel)" ;;
         libs32) echo glibc-32bit libgcc_s1-32bit libpulse0-32bit libvulkan1-32bit ;;
         git | curl | wget | flatpak | zsh | tmux | alacritty | fastfetch | podman | distrobox | 7zip | wine | winetricks) echo "$1" ;;
         *) return 1 ;;
@@ -32,7 +32,7 @@ _sabor_do_kernel() {
 
 pkg_tem() { rpm -q --whatprovides "$1" >/dev/null 2>&1; }
 pkg_disponivel() { zypper --non-interactive --no-refresh search --provides --match-exact "$1" >/dev/null 2>&1; }
-pkg_lista_atualiza() { _zypper --gpg-auto-import-keys refresh; }
+pkg_lista_atualiza() { _zypper refresh; }
 pkg_instala() { _zypper install --no-recommends --auto-agree-with-licenses "$@"; }
 pkg_simula() {
     sudo env LC_ALL=C zypper --non-interactive install --dry-run --no-recommends --auto-agree-with-licenses "$@" </dev/null 2>&1

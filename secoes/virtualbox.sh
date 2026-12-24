@@ -10,9 +10,13 @@ vbox_grupo|Seu usuário no grupo vboxusers (USB nas máquinas virtuais)
 EOF
 }
 
-item_virtualbox_ok() { tem VBoxManage; }
+# O VirtualBox da Oracle vale como está. O da distro só está pronto com o módulo do kernel.
+item_virtualbox_ok() {
+    tem VBoxManage || return 1
+    ! pkg_tem virtualbox || PATH="$PATH:/usr/sbin:/sbin" modinfo vboxdrv || pacotes_ok virtualbox
+}
 item_virtualbox() {
-    pkg_atualiza
+    pkg_atualiza || return 1
     if [ "$OPT_PERMITIR_KERNEL" -eq 0 ] && tem_nvidia && troca_kernel virtualbox; then
         erro "instalar o VirtualBox agora trocaria o kernel, e o driver da NVIDIA pode parar de funcionar.
     Atualize o sistema, reinicie, confira o vídeo e rode de novo. Para instalar assim mesmo: --permitir-kernel"

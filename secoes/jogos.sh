@@ -22,6 +22,8 @@ item_flatpak heroic com.heroicgameslauncher.hgl
 item_flatpak lutris net.lutris.Lutris
 item_flatpak protonup net.davidotek.pupgui2
 item_opcional wine wine
+# Vale o Wine de outra origem, como o do WineHQ.
+item_wine_ok() { tem wine || pacotes_ok wine; }
 item_opcional winetricks winetricks
 
 item_libs32_ok() { pacotes_ok libs32; }
@@ -69,7 +71,8 @@ item_hydra() {
 # Só constrói a receita do AUR no commit conferido. Ela aparece na tela e no log.
 _hydra_aur() {
     local pasta status=0
-    instala git compiladores || return 1
+    # A receita instala dependências com o pacman: vale a mesma exigência de sistema atualizado.
+    pkg_atualiza && instala git compiladores || return 1
     pasta=$(mktemp -d) || return 1
     if ! roda git clone -q https://aur.archlinux.org/hydra-launcher-bin.git "$pasta/aur"; then
         erro "não consegui baixar a receita do Hydra no AUR."

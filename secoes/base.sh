@@ -30,7 +30,7 @@ item_flathub() { prepara_flathub; }
 # O Ubuntu 24.04 não tem o fastfetch: nesse caso, vale o .deb oficial.
 item_fastfetch_ok() { tem fastfetch; }
 item_fastfetch() {
-    pkg_atualiza
+    pkg_atualiza || return 1
     if [ "$DISTRO" != ubuntu ] || pkg_disponivel fastfetch; then
         instala fastfetch
         return

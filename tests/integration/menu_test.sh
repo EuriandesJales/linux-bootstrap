@@ -98,5 +98,18 @@ test_hydra_installs() {
     assert_file /opt/hydra-neo/hydra
 }
 
+# O virt-manager usa vídeo virtio e SPICE por padrão. No openSUSE cada um é um pacote.
+test_qemu_has_desktop_devices() {
+    como_ana '. repo/bootstrap.sh; confere_maquina && instala qemu' || _falha "não instalou"
+    # Uma peça que falta encerra o QEMU na hora; com todas, quem encerra é o timeout (124).
+    local status=0
+    timeout 5 qemu-system-x86_64 -display none -S -device virtio-vga -device qemu-xhci -device virtio-serial \
+        -spice port=5999,disable-ticketing=on -audiodev spice,id=som \
+        -chardev spicevmc,id=agente,name=vdagent -device virtserialport,chardev=agente,name=com.redhat.spice.0 \
+        -chardev spicevmc,id=usb,name=usbredir -device usb-redir,chardev=usb || status=$?
+    assert_eq 124 "$status"
+}
+
 executa test_prepara test_cancel_changes_nothing test_base_installs test_second_run_changes_nothing \
-    test_all_flatpak_ids_exist test_all_package_names_exist test_libs32_install test_hydra_installs
+    test_all_flatpak_ids_exist test_all_package_names_exist test_libs32_install test_hydra_installs \
+    test_qemu_has_desktop_devices

@@ -3,8 +3,8 @@
 Scripts para preparar computadores e levar o terminal de trabalho para containers, VMs e WSL.
 
 - **`devbox`** (pronto): instala uma IDE de terminal em Alpine, Debian e Ubuntu, e sabe se desinstalar.
-- **`bootstrap.sh`** (novo): menu que prepara o computador depois da instalação, em openSUSE, Ubuntu/Pop!\_OS
-  e Arch/CachyOS.
+- **`bootstrap.sh`** (novo): menu que prepara o computador depois da instalação, em openSUSE,
+  Ubuntu/Pop!\_OS 24.04 ou mais novo e Arch/CachyOS.
 
 ## Menu do computador
 

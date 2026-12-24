@@ -93,7 +93,19 @@ test_kmp_matches_running_kernel() {
 test_existing_oracle_package_is_kept() {
     _vbox
     falso VBoxManage
+    falso modinfo 1
+    pkg_tem() { return 1; }
     item_virtualbox_ok || _falha "deveria estar pronto"
+}
+
+test_missing_module_package_is_not_ready() {
+    _vbox
+    falso VBoxManage
+    falso modinfo 1
+    pkg_tem() { [ "$1" = virtualbox ]; }
+    assert_status 1 item_virtualbox_ok
+    falso modinfo
+    item_virtualbox_ok || _falha "com o módulo deveria estar pronto"
 }
 
 test_module_not_loaded_mentions_secure_boot() {

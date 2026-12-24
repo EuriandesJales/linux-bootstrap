@@ -23,9 +23,21 @@ pkg_nome() {
 pkg_tem() { [ "$(dpkg-query -W -f '${db:Status-Status}' "$1" 2>/dev/null)" = installed ]; }
 pkg_disponivel() { LC_ALL=C apt-cache policy "$1" 2>/dev/null | grep -q '^ *Candidate: [^(]'; }
 pkg_lista_atualiza() { _apt_get update; }
-pkg_instala() { _apt_get install -y "$@"; }
+# --no-remove: nada que a pessoa já tenha é trocado, como o Wine do WineHQ.
+pkg_instala() { _apt_get install -y --no-remove "$@"; }
 pkg_simula() { sudo env LC_ALL=C apt-get -s install "$@" </dev/null 2>&1; }
 
+# Repete enquanto outro programa segura uma trava do apt (listas, cache ou dpkg).
 _apt_get() {
-    roda sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -o DPkg::Lock::Timeout=300 "$@"
+    local n saida
+    for n in {1..30}; do
+        if saida=$(LC_ALL=C sudo env LC_ALL=C DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a \
+            apt-get "$@" </dev/null 2>&1 | tee -a "$DEVBOX_LOG"; exit "${PIPESTATUS[0]}"); then
+            return 0
+        fi
+        grep -qE 'Could not get lock|Unable to (acquire|lock)' <<<"$saida" || return 1
+        [ "$n" -gt 1 ] || warn "outro programa está instalando pacotes; esperando ele terminar..."
+        sleep "${ESPERA_TRAVA:-10}"
+    done
+    return 1
 }

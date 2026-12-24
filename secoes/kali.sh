@@ -19,6 +19,11 @@ item_kali_vm() {
     fi
     # Um disco que já existe pode ter dados da pessoa: é usado como está.
     if ! sudo test -e "$disco"; then
+        instala 7zip || return 1
+        _kali_7z >/dev/null || {
+            erro "não achei o comando 7z depois de instalar o pacote 7zip."
+            return 1
+        }
         _kali_baixa && _kali_extrai "$disco" || return 1
     fi
     instala virt-manager || return 1
@@ -28,6 +33,12 @@ item_kali_vm() {
     anota "Kali: abra o virt-manager e ligue a VM. Usuário e senha são kali: troque a senha com o comando passwd."
 }
 
+# No Ubuntu 22.04, o pacote 7zip só traz o comando 7zz.
+_kali_7z() {
+    local c
+    for c in 7z 7zz; do tem "$c" && echo "$c" && return; done
+    return 1
+}
 _kali_arquivo() { echo "$HOME/.cache/linux-bootstrap/$(basename "$KALI_URL")"; }
 
 # _tem_espaco PASTA GB
@@ -69,11 +80,10 @@ _kali_extrai() {
     local disco=$1 pasta="$KALI_DISCOS/.kali-extraindo" status=0
     local arquivo imagem
     arquivo=$(_kali_arquivo)
-    instala 7zip || return 1
     info "extraindo..."
     roda sudo rm -rf "$pasta" &&
         roda sudo mkdir "$pasta" &&
-        roda sudo 7z x -y "-o$pasta" "$arquivo" &&
+        roda sudo "$(_kali_7z)" x -y "-o$pasta" "$arquivo" &&
         imagem=$(sudo find "$pasta" -name '*.qcow2' | head -n 1) &&
         [ -n "$imagem" ] && roda sudo mv "$imagem" "$disco" || status=1
     roda sudo rm -rf "$pasta"

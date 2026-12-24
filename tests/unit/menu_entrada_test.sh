@@ -101,3 +101,12 @@ F
     menu --secoes=base --yes >/dev/null || _falha "status $?"
     assert_eq "feito.a_base feito.b_base " "$(feitos)"
 }
+
+test_kernel_upgraded_during_run_asks_for_reboot() {
+    export MODULOS="$HOME/modulos"
+    mkdir -p "$MODULOS/$(uname -r)"
+    assert_not_contains "$(menu --secoes=kvm --yes)" einicie
+    # shellcheck disable=SC2016
+    echo 'item_a_base() { rm -r "$MODULOS/$(uname -r)"; return 1; }' >>"$HOME/secoes/base.sh"
+    assert_contains "$(menu --secoes=base --yes)" 'Reinicie e rode de novo'
+}
