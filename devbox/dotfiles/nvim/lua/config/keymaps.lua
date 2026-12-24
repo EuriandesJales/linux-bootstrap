@@ -1,0 +1,1 @@
+-- Atalhos. Os padrão estão em https://www.lazyvim.org/keymaps
