@@ -24,7 +24,8 @@ flatpak_nvidia() {
     tem nvidia-smi || return 0
     local versao tipo
     versao=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader 2>/dev/null | head -n 1 | tr -d '[:space:]')
-    [ -n "$versao" ] || return 0
+    # Um driver recém-instalado só responde depois de reiniciar. Até lá, o nvidia-smi escreve um erro.
+    [[ $versao =~ ^[0-9.]+$ ]] || return 0
     for tipo in GL GL32; do
         flatpak_tem "org.freedesktop.Platform.$tipo.nvidia-${versao//./-}" ||
             _flatpak_install "org.freedesktop.Platform.$tipo.nvidia-${versao//./-}" ||

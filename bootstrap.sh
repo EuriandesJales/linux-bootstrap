@@ -30,6 +30,7 @@ Sem opções, abre o menu. Espaço marca, Tab muda de botão e Enter confirma.
 
 Seções:
   base          git, compiladores, Flatpak, zsh, tmux e outros
+  video         driver da NVIDIA, se houver uma placa, e codecs
   programacao   VS Code, GitHub CLI, Wireshark e Docker
   aplicativos   navegadores, mensagens, música, vídeo, LibreOffice, Obsidian e outros
   jogos         Steam com controles, Heroic, Lutris, ProtonUp-Qt, Hydra e Wine

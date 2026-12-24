@@ -4,7 +4,7 @@ secoes_falsas
 test_help_changes_nothing() {
     local s saida
     saida=$(menu --help) || _falha "status $?"
-    for s in base programacao aplicativos jogos kvm virtualbox kali devbox; do assert_contains "$saida" "$s"; done
+    for s in base video programacao aplicativos jogos kvm virtualbox kali devbox; do assert_contains "$saida" "$s"; done
     assert_eq "" "$(chamadas)"
 }
 

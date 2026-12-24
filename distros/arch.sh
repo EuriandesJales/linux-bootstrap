@@ -10,6 +10,7 @@ pkg_nome() {
         whiptail) echo libnewt ;;
         gh) echo github-cli ;;
         gpg) echo gnupg ;;
+        codecs) echo ffmpeg gst-libav gst-plugins-good gst-plugins-bad gst-plugins-ugly ;;
         compiladores) echo base-devel ;;
         wireshark) echo wireshark-qt libcap ;;
         docker) echo docker docker-compose docker-buildx ;;
@@ -42,6 +43,8 @@ pkg_disponivel() { pacman -Si "$1" >/dev/null 2>&1; }
 # Atualizar só a lista (-Sy) e instalar depois quebra dependências no Arch.
 pkg_lista_atualiza() { _pacman -Syu; }
 pkg_instala() { _pacman -S --needed "$@"; }
+pkg_lista() { pacman -Qq; }
+pkg_remove() { _pacman -Rns "$@"; }
 pkg_simula() { pacman -Sp --print-format '%n' "$@" 2>&1; }
 
 _pacman() {

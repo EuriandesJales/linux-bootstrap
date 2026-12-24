@@ -9,6 +9,7 @@ pkg_nome() {
         compiladores) echo gcc gcc-c++ make ;;
         python) echo python3 ;;
         gpg) echo gpg2 ;;
+        codecs) echo ffmpeg gstreamer-plugins-libav ;;
         micro) echo 'micro-editor|micro' ;;
         wireshark) echo wireshark 'wireshark-ui-qt|wireshark-qt' libcap-progs ;;
         docker) echo docker docker-compose docker-buildx ;;
@@ -36,6 +37,8 @@ pkg_tem() { rpm -q --whatprovides "$1" >/dev/null 2>&1; }
 pkg_disponivel() { zypper --non-interactive --no-refresh search --provides --match-exact "$1" >/dev/null 2>&1; }
 pkg_lista_atualiza() { _zypper refresh; }
 pkg_instala() { _zypper install --no-recommends --auto-agree-with-licenses "$@"; }
+pkg_lista() { rpm -qa --qf '%{NAME}\n'; }
+pkg_remove() { _zypper remove "$@"; }
 pkg_simula() {
     sudo env LC_ALL=C zypper --non-interactive install --dry-run --no-recommends --auto-agree-with-licenses "$@" </dev/null 2>&1
 }

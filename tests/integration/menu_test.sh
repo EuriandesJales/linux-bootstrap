@@ -21,6 +21,8 @@ test_prepara() {
         grep -q '^\[multilib\]' /etc/pacman.conf || touch /tmp/sem-multilib
         pacman -Syu --noconfirm --needed sudo
     else
+        # A imagem guarda as listas de pacotes comprimidas, e o ubuntu-drivers levaria minutos para lê-las.
+        rm -f /etc/apt/apt.conf.d/docker-gzip-indexes
         apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y sudo
     fi || _falha "preparação falhou"
     useradd -m -s /bin/bash ana
@@ -142,7 +144,50 @@ test_vscode_comes_from_microsoft() {
     fi
 }
 
+test_codecs_open_common_video() {
+    so_itens codecs || _falha "status $?"
+    assert_eq 3 "$(ffmpeg -hide_banner -decoders 2>/dev/null | grep -cE ' (h264|hevc|aac) ')"
+}
+
+# A escolha do driver com os dados de verdade de cada distro, para placas de mentira. Nada é instalado.
+_driver_para() {
+    local d="/tmp/placas/$1"
+    mkdir -p "$d/pci/placa" "$d/devices/placa"
+    echo 0x10de >"$d/pci/placa/vendor"
+    echo 0x030000 >"$d/pci/placa/class"
+    echo "0x$1" >"$d/pci/placa/device"
+    echo "pci:v000010DEd0000$1sv00001043sd00001234bc03sc00i00" >"$d/devices/placa/modalias"
+    # shellcheck disable=SC2016  # quem expande é o bash da ana
+    como_ana "export PCI_PASTA=$d/pci UBUNTU_DRIVERS_SYS_DIR=$d; "'. repo/bootstrap.sh; confere_maquina && carrega_secoes || exit 1
+        OPT_DRY_RUN=0; _kernel_em_dia() { :; }; pkg_instala() { echo "instala: $*"; }; pkg_tem() { :; }
+        status=0; "_nvidia_$DISTRO" || status=$?; echo "status $status"'
+}
+test_driver_choice_by_card() {
+    local antiga gtx1050 rtx4090 p
+    if command -v apt-get >/dev/null; then
+        DEBIAN_FRONTEND=noninteractive apt-get install -y ubuntu-drivers-common >/dev/null
+        # O ubuntu-drivers escolhe pelo kernel instalado. Um de 500 MB só para isso seria demais: basta o registro.
+        for p in $(apt-get install -s --no-install-recommends linux-image-generic | awk '/^Inst linux-(image|modules)/ { print $2 }'); do
+            apt-cache show "$p" | sed '/^$/,$d; s/^Package: .*/&\nStatus: install ok installed/; /^\(Filename\|Size\|MD5sum\|SHA\)/d'
+            echo
+        done >>/var/lib/dpkg/status
+    fi
+    antiga=$(_driver_para 0DE0) gtx1050=$(_driver_para 1C91) rtx4090=$(_driver_para 2684)
+    printf '%s\n' "GT 440: $antiga" "GTX 1050: $gtx1050" "RTX 4090: $rtx4090"
+    assert_eq 'status 2' "$antiga"
+    if command -v pacman >/dev/null; then
+        assert_eq 'status 2' "$gtx1050"
+        assert_contains "$rtx4090" 'instala: nvidia-utils nvidia-open'
+    elif command -v zypper >/dev/null; then
+        assert_contains "$gtx1050" 'instala: nvidia-driver-G06-kmp-meta nvidia-driver-G06-kmp-default'
+        assert_contains "$rtx4090" 'instala: nvidia-open-driver-G'
+    else
+        assert_contains "$gtx1050" 'instala: nvidia-driver-580 linux-modules-nvidia-580-generic'
+        assert_contains "$rtx4090" '-open linux-modules-nvidia-'
+    fi
+}
+
 executa test_prepara test_cancel_changes_nothing test_base_installs test_second_run_changes_nothing \
     test_all_flatpak_ids_exist test_all_package_names_exist test_libs32_install test_hydra_installs \
     test_qemu_has_desktop_devices test_wireshark_captures_without_root test_controllers_rule_installs \
-    test_vscode_comes_from_microsoft
+    test_vscode_comes_from_microsoft test_codecs_open_common_video test_driver_choice_by_card

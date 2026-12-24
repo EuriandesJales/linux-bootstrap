@@ -115,3 +115,13 @@ F
     item_fastfetch
     assert_not_contains "$(chamadas)" linux-amd64
 }
+
+# Logo depois de instalar o driver, o nvidia-smi existe, mas só responde quando o computador reiniciar.
+test_driver_waiting_for_reboot_has_no_version_yet() {
+    _flatpak
+    falso nvidia-smi 9 "NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver.
+"
+    flatpak_instala org.videolan.VLC || _falha "status $?"
+    assert_not_contains "$(chamadas)" org.freedesktop.Platform.GL
+    assert_eq 0 ${#AVISOS[@]}
+}

@@ -19,6 +19,7 @@ dela, a não ser o `whiptail`, que desenha o menu.
 | Seção | O que instala |
 | --- | --- |
 | `base` | git, curl, wget, compiladores, Flatpak com Flathub, zsh, tmux, micro, Alacritty, fastfetch, uv, tldr e ipython |
+| `video` | Driver da NVIDIA, se houver uma placa dela, e codecs de vídeo e áudio |
 | `programacao` | VS Code, GitHub CLI, Wireshark com captura de rede sem root e Docker com Compose |
 | `aplicativos` | Chrome, Brave, Telegram, Discord, ZapZap, Spotify, VLC, OBS Studio, LibreOffice, Obsidian, Transmission e Flatseal |
 | `jogos` | Steam, permissão para os controles, Heroic, Lutris, ProtonUp-Qt, bibliotecas de 32 bits, Wine, winetricks e Hydra (menos no openSUSE) |
@@ -55,15 +56,34 @@ Antes e depois:
 O que os testes automáticos não alcançam está em [`docs/teste-menu.md`](docs/teste-menu.md). Os scripts
 antigos ficam em `legado/` até esse roteiro passar.
 
+### Driver da NVIDIA
+
+O menu lê o modelo da placa e instala o driver que a própria distribuição indica para ele. Um driver que
+já existe não é tocado.
+
+| Distribuição | De onde vem a escolha |
+| --- | --- |
+| openSUSE | Lista de placas de cada driver, no repositório da NVIDIA |
+| Ubuntu | `ubuntu-drivers`, só com módulos já assinados |
+| Pop!\_OS | Lista de placas de cada driver, no repositório do Pop!\_OS |
+| Arch | Série GTX 16 em diante. Para as anteriores, o driver só existe no AUR, e o menu não instala |
+| CachyOS | `chwd`, a ferramenta dele |
+
+Se não houver um driver atual para a placa, ou se o módulo não ficar pronto para o kernel, o computador
+continua com o driver livre (nouveau). Depois de instalar, reinicie e rode `flatpak update`. No openSUSE com
+Secure Boot, uma tela azul aparece ao reiniciar: escolha Enroll MOK, Continue e Yes, e digite a senha do root.
+
 ### Repositórios de fora da distribuição
 
-São acrescentados só quando você marca o item que precisa deles. O da Microsoft só é aceito com a chave
+São acrescentados só quando você marca o item que precisa deles. Os três últimos só são aceitos com a chave
 fixada em [`lib/versoes.env`](lib/versoes.env).
 
 | Repositório | Para | Onde |
 | --- | --- | --- |
 | Flathub | Aplicativos em Flatpak, só na sua conta | Todas |
 | Microsoft | VS Code. O do Flathub não enxerga git, Node e Docker do computador, e só é usado no Arch | openSUSE e Ubuntu |
+| NVIDIA | Driver | openSUSE |
+| Packman Essentials | Codecs | openSUSE |
 
 ## devbox
 

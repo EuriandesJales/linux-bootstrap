@@ -2,7 +2,7 @@
 # secao_N_itens (linhas "ID|Rótulo"); cada item define item_ID_ok e item_ID.
 # shellcheck shell=bash
 
-SECOES='base programacao aplicativos jogos kvm virtualbox kali devbox'
+SECOES='base video programacao aplicativos jogos kvm virtualbox kali devbox'
 AVISOS=()
 
 # anota TEXTO: lembrete mostrado no resumo final, uma vez só.

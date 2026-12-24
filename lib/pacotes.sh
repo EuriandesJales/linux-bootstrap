@@ -4,6 +4,8 @@
 #   pkg_disponivel NOME    existe nos repositórios?
 #   pkg_lista_atualiza     atualiza a lista de pacotes
 #   pkg_instala NOME...    instala
+#   pkg_lista              nomes de tudo o que está instalado
+#   pkg_remove NOME...     remove
 #   pkg_simula NOME...     mostra o que a instalação mudaria, sem mudar
 #   pkg_repo NOME URL URL_DA_CHAVE IMPRESSAO [PRIORIDADE]
 #                          acrescenta um repositório de fora da distro, se ainda não existir.
@@ -15,7 +17,7 @@
 # Usado nos testes: toda distro precisa conhecer todos estes nomes.
 # shellcheck disable=SC2034
 PACOTES_GENERICOS='whiptail git gh curl wget gpg compiladores python flatpak zsh tmux micro alacritty fastfetch
-    wireshark docker podman distrobox qemu libvirt virt-manager uefi tpm 7zip virtualbox libs32 wine winetricks steam-devices'
+    wireshark docker podman distrobox qemu libvirt virt-manager uefi tpm 7zip virtualbox libs32 wine winetricks steam-devices codecs'
 
 LISTA_ATUALIZADA=0
 LISTA_FALHOU=0

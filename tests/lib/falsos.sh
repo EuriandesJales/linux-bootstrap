@@ -38,11 +38,11 @@ F
 
 chamadas() { cat "$CHAMADAS"; }
 
-# Oito seções de mentira, com os itens a_SECAO e b_SECAO, que registram a execução.
+# Nove seções de mentira, com os itens a_SECAO e b_SECAO, que registram a execução.
 secoes_falsas() {
     mkdir -p "$HOME/secoes"
     local s
-    for s in base programacao aplicativos jogos kvm virtualbox kali devbox; do
+    for s in base video programacao aplicativos jogos kvm virtualbox kali devbox; do
         cat >"$HOME/secoes/$s.sh" <<F
 secao_${s}_titulo='Título $s'
 secao_${s}_resumo='resumo $s'

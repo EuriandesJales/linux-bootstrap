@@ -107,5 +107,5 @@ test_pinned_keys_are_full_fingerprints() {
         n=$((n + 1))
         [[ ${!nome} =~ ^[0-9A-F]{40}$ ]] || _falha "$nome inválida: ${!nome}"
     done
-    assert_eq 1 "$n"
+    assert_eq 3 "$n"
 }

@@ -6,6 +6,8 @@ AVISO_DISTRO=''
 pkg_nome() {
     case "$1" in
         compiladores) echo build-essential ;;
+        codecs) echo ffmpeg gstreamer1.0-libav gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly ;;
+        ubuntu-drivers) echo ubuntu-drivers-common ;;
         python) echo python3 ;;
         wireshark) echo wireshark libcap2-bin ;;
         docker) echo docker.io docker-compose-v2 docker-buildx ;;
@@ -26,6 +28,8 @@ pkg_disponivel() { LC_ALL=C apt-cache policy "$1" 2>/dev/null | grep -q '^ *Cand
 pkg_lista_atualiza() { _apt_get update; }
 # --no-remove: nada que a pessoa já tenha é trocado, como o Wine do WineHQ.
 pkg_instala() { _apt_get install -y --no-remove "$@"; }
+pkg_lista() { dpkg-query -W -f '${db:Status-Status} ${Package}\n' | sed '/^not-installed /d; /^config-files /d; s/^[^ ]* //'; }
+pkg_remove() { _apt_get purge -y "$@"; }
 pkg_simula() { sudo env LC_ALL=C apt-get -s install "$@" </dev/null 2>&1; }
 
 APT_FONTES=/etc/apt/sources.list.d
