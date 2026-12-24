@@ -176,3 +176,23 @@ test_never_real_autoremove() {
     assert_eq 0 "$(grep -c purge registro)"
     assert_contains "$(tail -n 1 registro)" "-y"
 }
+
+test_group_failure_installs_the_others() {
+    _pm_falso git
+    pm_install() {
+        case " $* " in *' tmux '*) return 1 ;; esac
+        printf '%s\n' "$@" >> instalados
+    }
+    assert_status 1 pkg_install tmux zsh htop
+    assert_eq "zsh
+htop" "$(manifest_list pkg)"
+}
+
+test_pkg_ready() {
+    _pm_falso gcc make
+    assert_status 1 pkg_ready compiler
+    echo libc6-dev >> instalados
+    assert_status 0 pkg_ready compiler
+    assert_status 1 pkg_ready compiler tmux
+    assert_status 1 pkg_ready inexistente
+}

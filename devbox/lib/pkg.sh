@@ -82,6 +82,15 @@ pm_orphans() {
     _apt -s autoremove 2>/dev/null | sed -n 's/^Remv \([^ ]*\).*/\1/p'
 }
 
+# Verdadeiro se todos os pacotes já estão instalados.
+pkg_ready() {
+    local logico nome nomes
+    for logico in "$@"; do
+        nomes=$(pkg_name "$logico") || return 1
+        for nome in $nomes; do pm_installed "$nome" || return 1; done
+    done
+}
+
 # pkg_install LOGICO...: instala o que falta e registra. Status 1 se algo não entrou.
 pkg_install() {
     local logico nome nomes status=0 antes
@@ -105,7 +114,10 @@ pkg_install() {
     [ -f "$antes" ] || { pm_list >"$antes.novo" && mv "$antes.novo" "$antes"; }
     for nome in "${faltam[@]}"; do manifest_add pkg "$nome"; done
 
-    pm_install "${faltam[@]}" || status=1
+    # O apt não instala nada se um só pacote do grupo falhar: nesse caso, tenta um a um.
+    if ! pm_install "${faltam[@]}" && [ ${#faltam[@]} -gt 1 ]; then
+        for nome in "${faltam[@]}"; do pm_installed "$nome" || pm_install "$nome"; done
+    fi
 
     for nome in "${faltam[@]}"; do
         pm_installed "$nome" && continue

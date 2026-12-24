@@ -11,7 +11,7 @@ Uso: sh devbox.sh [opções]
 
 Instala a IDE de terminal (LazyVim, zsh, tmux e ferramentas) em Alpine, Debian e Ubuntu.
 
-  --yes, --no-confirm    não faz perguntas
+  --yes, --no-confirm    não faz perguntas (só --uninstall pede confirmação)
   --dry-run              só mostra o que faria
   --with-nmap            instala também nmap e arp-scan
   --with-byobu           instala também byobu
