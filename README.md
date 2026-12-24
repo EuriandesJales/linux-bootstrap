@@ -13,7 +13,8 @@ git clone https://github.com/EuriandesJales/linux-bootstrap && cd linux-bootstra
 ```
 
 Espaço marca, Tab muda de botão e Enter confirma. Primeiro você escolhe as seções, depois o que quer de
-cada uma. Nada é instalado antes da confirmação final, a não ser o `whiptail`, que desenha o menu.
+cada uma. A confirmação final separa o que será instalado do que já está pronto. Nada é instalado antes
+dela, a não ser o `whiptail`, que desenha o menu.
 
 | Seção | O que instala |
 | --- | --- |

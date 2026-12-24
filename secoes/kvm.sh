@@ -52,18 +52,13 @@ item_kvm_servico() {
     servico_liga "${unidades[@]}"
 }
 
-# Na simulação, conexão só de leitura: o libvirt a libera para qualquer usuário, sem senha.
-_virsh() {
-    if [ "$OPT_DRY_RUN" -eq 1 ]; then
-        LC_ALL=C virsh --readonly -c qemu:///system "$@"
-    else
-        sudo env LC_ALL=C virsh -c qemu:///system "$@"
-    fi
-}
+_virsh() { sudo env LC_ALL=C virsh -c qemu:///system "$@"; }
+# Para conferir, conexão só de leitura: o libvirt a libera para qualquer usuário, sem senha.
+_virsh_le() { LC_ALL=C virsh --readonly -c qemu:///system "$@"; }
 item_kvm_rede_ok() {
     local info
     tem virsh || return 1
-    info=$(_virsh net-info default 2>/dev/null) || return 1
+    info=$(_virsh_le net-info default 2>/dev/null) || return 1
     grep -Eq '^Active: +yes' <<<"$info" && grep -Eq '^Autostart: +yes' <<<"$info"
 }
 item_kvm_rede() {

@@ -33,7 +33,8 @@ escolhe_secoes() {
         t="secao_${s}_titulo" r="secao_${s}_resumo"
         marcada=OFF
         [ "$s" != base ] || marcada=ON
-        linhas+=("$s" "$(printf '%-19s %s' "${!t}" "${!r}")" "$marcada")
+        t=${!t}
+        linhas+=("$s" "$(printf '%s%*s %s' "$t" $((19 - ${#t})) '' "${!r}")" "$marcada")
     done
     _whiptail --notags --separate-output --checklist "Espaço marca, Tab muda de botão, Enter confirma." 18 76 8 "${linhas[@]}"
 }
@@ -49,10 +50,8 @@ escolhe_itens() {
 }
 
 confirma_no_menu() {
-    local texto
-    texto=$(printf '%s\n' "Vou instalar:" "" "${ESCOLHIDOS[@]#*|}" "" "$AVISO_DISTRO")
     whiptail --title "linux-bootstrap · $(nome_da_distro)" --yes-button Instalar --no-button Cancelar \
-        --scrolltext --yesno "$texto" 20 76
+        --scrolltext --yesno "$(texto_da_confirmacao)" 20 76
 }
 
 pergunta_base_devbox() {

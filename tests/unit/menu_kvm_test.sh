@@ -101,10 +101,9 @@ test_active_network_untouched() {
 }
 
 # Sem --readonly e sem sudo, o libvirt pode abrir a janela de senha do sistema.
-test_dry_run_sees_network_without_password() {
+test_checking_network_never_asks_for_password() {
     _libvirt 'default yes yes'
     falso sudo 1
-    OPT_DRY_RUN=1
     item_kvm_rede_ok || _falha "a rede já está ativa"
     assert_eq "" "$(grep '^sudo' "$CHAMADAS")"
     assert_eq "" "$(grep '^virsh' "$CHAMADAS" | grep -v -- --readonly)"

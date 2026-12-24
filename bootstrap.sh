@@ -134,13 +134,12 @@ escolhe() {
 }
 
 confirma() {
-    [ $OPT_YES -eq 0 ] && [ $OPT_DRY_RUN -eq 0 ] || return 0
     if [ $PELO_MENU -eq 1 ]; then
         confirma_no_menu
         return
     fi
     local resposta
-    printf '%s\n' "Vou instalar:" "${ESCOLHIDOS[@]#*|}" "$AVISO_DISTRO"
+    texto_da_confirmacao
     read -rp "Continuar? [s/N] " resposta
     [[ $resposta == [sS]* ]]
 }
@@ -185,19 +184,29 @@ main() {
         info "nada a fazer: nenhum item marcado."
         return 0
     fi
-    confirma || {
-        info "cancelado; nada foi instalado."
-        return 0
-    }
+    export PATH_ORIGINAL=$PATH
+    PATH="$HOME/.local/bin:$PATH"
+    if [ $OPT_DRY_RUN -eq 0 ]; then
+        info "conferindo o que já está pronto..."
+        separa_prontos
+    fi
+    if [ $((OPT_YES + OPT_DRY_RUN)) -eq 0 ]; then
+        if [ ${#PENDENTES[@]} -eq 0 ]; then
+            ok "tudo o que você escolheu já está pronto."
+            return 0
+        fi
+        confirma || {
+            info "cancelado; nada foi instalado."
+            return 0
+        }
+    fi
 
     if [ $OPT_DRY_RUN -eq 0 ]; then
         mantem_sudo || return 77
         log_init || return 1
-    fi
-    export PATH_ORIGINAL=$PATH
-    PATH="$HOME/.local/bin:$PATH"
-    if [ $OPT_DRY_RUN -eq 0 ] && [ $OPT_SNAPSHOT -eq 1 ] && algum_pendente; then
-        snapshot_antes || return 1
+        if [ $OPT_SNAPSHOT -eq 1 ] && [ ${#PENDENTES[@]} -gt 0 ]; then
+            snapshot_antes || return 1
+        fi
     fi
     roda_escolhidos
     snapshot_depois

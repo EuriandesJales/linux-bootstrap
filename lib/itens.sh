@@ -23,14 +23,28 @@ carrega_secoes() {
 # roda_item ID RÓTULO
 roda_item() { passo "$1" "$2" "item_$1_ok" "item_$1"; }
 
-# Falta fazer algum dos itens escolhidos?
-algum_pendente() {
+# Divide os rótulos dos itens escolhidos entre PRONTOS e PENDENTES. Só confere, sem pedir senha.
+separa_prontos() {
     local linha
+    PRONTOS=() PENDENTES=()
     for linha in "${ESCOLHIDOS[@]}"; do
         linha=${linha#* }
-        "item_${linha%%|*}_ok" >/dev/null 2>&1 || return 0
+        if "item_${linha%%|*}_ok" >/dev/null 2>&1; then
+            PRONTOS+=("${linha#*|}")
+        else
+            PENDENTES+=("${linha#*|}")
+        fi
     done
-    return 1
+}
+
+texto_da_confirmacao() {
+    printf 'Vou instalar:\n'
+    printf '  %s\n' "${PENDENTES[@]}"
+    [ ${#PRONTOS[@]} -eq 0 ] || {
+        printf '\nJá prontos, nada muda neles:\n'
+        printf '  %s\n' "${PRONTOS[@]}"
+    }
+    [ -z "$AVISO_DISTRO" ] || printf '\n%s\n' "$AVISO_DISTRO"
 }
 
 roda_escolhidos() {

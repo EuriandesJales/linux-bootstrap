@@ -10,7 +10,7 @@ secao_kali_itens() { echo "kali_vm|Máquina virtual do Kali $KALI_VERSION"; }
 
 KALI_DISCOS=/var/lib/libvirt/images
 
-item_kali_vm_ok() { tem virsh && _virsh dominfo kali >/dev/null 2>&1; }
+item_kali_vm_ok() { tem virsh && _virsh_le dominfo kali >/dev/null 2>&1; }
 item_kali_vm() {
     local disco="$KALI_DISCOS/kali-$KALI_VERSION.qcow2"
     if ! item_kvm_rede_ok; then
