@@ -100,27 +100,73 @@ _config_nvim_ok() {
     while IFS= read -r pasta; do manifest_has dir "$pasta" || return 1; done < <(_pastas_nvim)
 }
 _config_nvim() {
-    local pasta
+    local pasta pendente
+    # Uma instalação interrompida pode ter deixado na trava versões que ninguém escolheu.
+    pendente=$(_trava_pendente)
+    if [ -e "$pendente" ]; then
+        if [ -d "$HOME/.config/nvim" ]; then
+            cp "$pendente" "$HOME/.config/nvim/lazy-lock.json" || return 1
+        fi
+        rm -f "$pendente"
+    fi
     copy_managed_dir "$DEVBOX_DIR/dotfiles/nvim" "$HOME/.config/nvim" || return 1
     while IFS= read -r pasta; do adota_pasta "$pasta" || return 1; done < <(_pastas_nvim)
 }
 
-# Compara com o lockfile em uso, não com o do repositório: se você atualizou os plugins com
-# :Lazy update, eles continuam atualizados.
-_plugins_nvim_ok() {
+# _plugins_na_versao LOCKFILE: todos os plugins estão no commit do arquivo.
+_plugins_na_versao() {
     local nome commit n=0
     while read -r nome commit; do
         clone_current "$commit" "$HOME/.local/share/nvim/lazy/$nome" || return 1
         n=$((n + 1))
-    done < <(sed -n 's/^ *"\([^"]*\)": {.*"commit": "\([0-9a-f]*\)".*/\1 \2/p' "$HOME/.config/nvim/lazy-lock.json")
+    done < <(_escolhas "$1")
     [ $n -gt 0 ]
 }
+
+# A trava que queremos aplicar. Só existe enquanto a instalação dos plugins não termina.
+_trava_pendente() { echo "$(devbox_home)/lazy-lock.pendente"; }
+
+# Compara com o lockfile em uso, não com o do repositório: se você atualizou os plugins com
+# :Lazy update, eles continuam atualizados.
+_plugins_nvim_ok() {
+    [ ! -e "$(_trava_pendente)" ] && _plugins_na_versao "$HOME/.config/nvim/lazy-lock.json"
+}
+
+# _clona_plugin NOME URL: no commit da trava, do mesmo jeito que o Lazy clona.
+_clona_plugin() {
+    local destino="$HOME/.local/share/nvim/lazy/$1" commit
+    [ ! -e "$destino" ] || return 0
+    commit=$(_escolhas "$(_trava_pendente)" | sed -n "s/^$1 //p")
+    rm -rf "$destino.novo"
+    roda git clone -q --filter=blob:none --no-checkout "$2" "$destino.novo" &&
+        roda git -C "$destino.novo" checkout -q "$commit" &&
+        mv "$destino.novo" "$destino"
+}
+
 _plugins_nvim() {
+    local pendente lock="$HOME/.config/nvim/lazy-lock.json"
+    pendente=$(_trava_pendente)
+    [ -e "$pendente" ] || { cp "$lock" "$pendente.novo" && mv "$pendente.novo" "$pendente"; } || return 1
     rm -rf "$HOME/.cache/tree-sitter/lock"
+
+    # Sem o LazyVim em disco, o Lazy ainda não conhece os plugins dele: apagaria as versões deles da
+    # trava e instalaria as mais recentes.
+    _clona_plugin lazy.nvim https://github.com/folke/lazy.nvim.git &&
+        _clona_plugin LazyVim https://github.com/LazyVim/LazyVim.git || return 1
+
+    # Ao instalar um plugin que falta, o Lazy regrava a trava com o que está em disco. Por isso ela
+    # é reposta antes do restore.
     # Baixar os plugins já dispara a compilação dos parsers, e o Neovim precisa ficar aberto até
     # ela acabar. Se algum parser faltar, quem acusa e tenta de novo é o passo seguinte.
-    roda nvim --headless '+Lazy! restore' -c "luafile $HOME/.config/nvim/parsers.lua"
-    return 0
+    roda env DEVBOX_TRAVA="$pendente" nvim --headless \
+        -c 'lua assert(vim.uv.fs_copyfile(vim.env.DEVBOX_TRAVA, require("lazy.core.config").options.lockfile))' \
+        -c 'lua require("lazy.manage.lock")._loaded = false' \
+        '+Lazy! restore' -c "luafile $HOME/.config/nvim/parsers.lua"
+    if ! _plugins_na_versao "$pendente"; then
+        erro "nem todos os plugins do Neovim ficaram na versão fixada"
+        return 1
+    fi
+    cp "$pendente" "$lock" && rm -f "$pendente"
 }
 
 _parsers_ok() {

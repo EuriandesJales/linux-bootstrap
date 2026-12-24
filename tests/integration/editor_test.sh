@@ -16,13 +16,21 @@ test_install_ok() {
     assert_eq "" "$(grep -hE '^.nvim-treesitter.* error' "$HOME"/.local/state/devbox/*.log)"
 }
 
+versoes() { sed -n 's/^ *"\([^"]*\)": {.*"commit": "\([^"]*\)".*/\1 \2/p' "$1" | sort; }
+
+# em_disco LOCKFILE: todos os plugins instalados estão no commit do lockfile.
+em_disco() {
+    versoes "$1" >/tmp/esperado
+    [ "$(wc -l </tmp/esperado)" -gt 20 ] || _falha "lockfile não lido"
+    while read -r nome _; do
+        echo "$nome $(git -C "$NV/lazy/$nome" rev-parse HEAD)"
+    done </tmp/esperado >/tmp/instalado
+    diff /tmp/esperado /tmp/instalado || _falha "plugins fora da versão fixada"
+}
+
 test_plugins_match_lockfile() {
-    esperado=$(sed -n 's/.*"LazyVim".*"commit": "\([0-9a-f]*\)".*/\1/p' /src/devbox/dotfiles/nvim/lazy-lock.json)
-    [ -n "$esperado" ] || _falha "commit não encontrado no lockfile"
-    assert_eq "$esperado" "$(git -C "$NV/lazy/LazyVim" rev-parse HEAD)"
+    em_disco /src/devbox/dotfiles/nvim/lazy-lock.json
     # O Lazy regrava o lockfile; se mudasse versões sozinho, pareceria escolha do usuário.
-    versoes() { sed -n 's/^ *"\([^"]*\)": {.*"commit": "\([^"]*\)".*/\1 \2/p' "$1" | sort; }
-    [ "$(versoes /src/devbox/dotfiles/nvim/lazy-lock.json | wc -l)" -gt 20 ] || _falha "lockfile não lido"
     assert_eq "$(versoes /src/devbox/dotfiles/nvim/lazy-lock.json)" "$(versoes "$HOME/.config/nvim/lazy-lock.json")"
 }
 
@@ -95,6 +103,20 @@ test_second_run_does_nothing() {
     assert_eq 1 "$(ls -d "$HOME"/.config/nvim.devbox-* | wc -l)"
 }
 
+# Versão nova do devbox: muda o commit de um plugin e traz outro que ainda não está na máquina.
+test_upgrade_applies_new_pins() {
+    cp -r /src /tmp/src2
+    trava=/tmp/src2/devbox/dotfiles/nvim/lazy-lock.json
+    novo=$(git -C "$NV/lazy/flash.nvim" rev-parse HEAD~1) || _falha "sem histórico do flash.nvim"
+    sed -i "/\"flash.nvim\"/s/\"commit\": \"[0-9a-f]*\"/\"commit\": \"$novo\"/" $trava
+    rm -rf "$NV/lazy/persistence.nvim"
+    sh /tmp/src2/devbox.sh --yes || _falha "status $?"
+    em_disco $trava
+    assert_eq "$(versoes $trava)" "$(versoes "$HOME/.config/nvim/lazy-lock.json")"
+    sh /src/devbox.sh --yes || _falha "status $? na volta"
+    em_disco /src/devbox/dotfiles/nvim/lazy-lock.json
+}
+
 test_recovers_from_interrupted_parsers() {
     rm -rf "$NV/site/parser" "$NV/site/parser-info" "$NV/site/queries"
     mkdir -p "$HOME/.cache/tree-sitter/lock"
@@ -110,4 +132,4 @@ test_no_caches_left_behind() {
 
 executa test_install_ok test_plugins_match_lockfile test_parsers_installed test_lsp_diagnostics \
     test_copilot_is_inert test_startup_is_clean test_existing_nvim_config_backed_up \
-    test_second_run_does_nothing test_recovers_from_interrupted_parsers test_no_caches_left_behind
+    test_second_run_does_nothing test_upgrade_applies_new_pins test_recovers_from_interrupted_parsers test_no_caches_left_behind
