@@ -20,7 +20,7 @@ detecta_distro() {
 
 # Pede a senha uma vez e a mantém válida enquanto o script roda.
 mantem_sudo() {
-    if ! tem sudo || ! sudo -v; then
+    if ! tem sudo || ! { sudo -n true 2>/dev/null || sudo -v; }; then
         erro "preciso do sudo para instalar pacotes."
         return 77
     fi
@@ -64,4 +64,27 @@ grupo_entra() {
     getent group "$1" >/dev/null || roda sudo groupadd --system "$1" || return 1
     roda sudo usermod -aG "$1" "${USER:-$(usuario)}" || return 1
     anota "Saia da sessão e entre de novo para os grupos novos valerem."
+}
+
+# --- Kernel e NVIDIA ---
+tem_nvidia() { tem nvidia-smi || [ -e "${NVIDIA_PROC:-/proc/driver/nvidia/version}" ]; }
+
+# troca_kernel GENERICO...: instalar isto trocaria o kernel? Sem conseguir simular, assume que sim.
+troca_kernel() {
+    local plano padrao status=0
+    local -a nomes
+    mapfile -t nomes < <(_faltam "$@")
+    [ ${#nomes[@]} -gt 0 ] || return 1
+    plano=$(pkg_simula "${nomes[@]}") || status=$?
+    [ $status -eq 0 ] || { [ $status -ge 100 ] && [ $status -le 103 ]; } || {
+        printf '%s\n' "$plano" >>"$DEVBOX_LOG"
+        return 0
+    }
+    case "$DISTRO" in
+        opensuse) padrao='(^|[[:space:]])kernel-(default|longterm|stable)([[:space:]]|$)' ;;
+        ubuntu) padrao='^Inst linux-image' ;;
+        *) padrao='^linux(-lts|-zen|-hardened|-cachyos[a-z-]*)?$' ;;
+    esac
+    [ "$DISTRO" != arch ] || plano=$(grep -v -- '-headers$' <<<"$plano")
+    grep -qE "$padrao" <<<"$plano"
 }

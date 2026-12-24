@@ -47,7 +47,7 @@ test_cancel_changes_nothing() {
     grep -aq 'Sistema base' /tmp/tela || _falha "o menu não abriu" "$(tail -c 600 /tmp/tela)"
     grep -aq cancelado /tmp/tela || _falha "não cancelou" "$(tail -c 600 /tmp/tela)"
     [ "$(lista_pacotes)" = "$(cat /tmp/antes)" ] || _falha "algo foi instalado"
-    assert_no_file /home/ana/.local/state
+    assert_no_file /home/ana/.local/state/linux-bootstrap
 }
 
 test_base_installs() {
@@ -75,12 +75,28 @@ test_all_package_names_exist() {
     como_ana '. repo/bootstrap.sh; confere_maquina || exit 1
         [ "$DISTRO" != arch ] || PACOTES_GENERICOS=${PACOTES_GENERICOS/libs32/}
         for g in $PACOTES_GENERICOS; do for n in $(pkg_nome $g); do
-            case $n in *:i386) n=${n%:*} ;; esac
-            n=$(_resolve "$n"); pkg_disponivel "$n" || pkg_tem "$n" || case "$n" in
+            n=${n%:i386}
+                n=$(_resolve "$n"); pkg_disponivel "$n" || pkg_tem "$n" || case "$n" in
                 wine) echo "sem wine" ;; fastfetch) [ "$DISTRO" = ubuntu ] ;; *) false ;;
             esac || { echo "não existe: $n"; r=1; }
         done; done; exit ${r:-0}' || _falha "nome de pacote errado"
 }
 
+so_itens() { como_ana ". repo/bootstrap.sh; confere_maquina && le_opcoes --secoes=jogos --yes && carrega_secoes || exit 1
+    for i in $*; do roda_item \$i \$i; done; printf '%s\n' \"\${AVISOS[@]}\"; [ -z \"\$PASSOS_FALHOS\" ]"; }
+
+test_libs32_install() {
+    so_itens libs32 || _falha "status $?"
+}
+
+test_hydra_installs() {
+    if command -v zypper >/dev/null; then
+        echo "SKIP o Hydra não tem pacote para openSUSE"
+        return 0
+    fi
+    so_itens hydra || _falha "status $?"
+    assert_file /opt/hydra-neo/hydra
+}
+
 executa test_prepara test_cancel_changes_nothing test_base_installs test_second_run_changes_nothing \
-    test_all_flatpak_ids_exist test_all_package_names_exist
+    test_all_flatpak_ids_exist test_all_package_names_exist test_libs32_install test_hydra_installs

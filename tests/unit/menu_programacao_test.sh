@@ -1,0 +1,60 @@
+. "$RAIZ/tests/lib/falsos.sh"
+. "$RAIZ/bootstrap.sh"
+falso_sudo
+OPT_DRY_RUN=0 OPT_DOCKER_GROUP=0 OPT_PERMITIR_KERNEL=0 USER=ana
+_distro() { DISTRO=$1; . "$RAIZ/distros/$1.sh"; }
+_distro ubuntu
+instala() { echo "instala $*" >>"$CHAMADAS"; }
+flatpak_instala() { echo "flatpak_instala $*" >>"$CHAMADAS"; }
+
+_docker_pronto() {
+    falso docker
+    mkdir -p "$HOME/sd"
+    export SYSTEMD_RUN="$HOME/sd"
+}
+
+test_docker_group_only_with_flag() {
+    . "$RAIZ/secoes/programacao.sh"
+    assert_not_contains "$(secao_programacao_itens)" docker_grupo
+    OPT_DOCKER_GROUP=1
+    assert_contains "$(secao_programacao_itens)" docker_grupo
+    assert_contains "$(secao_programacao_itens)" root
+    falso getent 0 'docker:x:1:'
+    falso usermod
+    item_docker_grupo
+    assert_contains "$(chamadas)" 'usermod -aG docker ana'
+}
+
+test_existing_docker_ce_is_kept() {
+    . "$RAIZ/secoes/programacao.sh"
+    _docker_pronto
+    falso systemctl
+    item_docker_ok || _falha "deveria estar pronto"
+    item_docker
+    assert_not_contains "$(chamadas)" instala
+}
+
+test_docker_service_enabled() {
+    . "$RAIZ/secoes/programacao.sh"
+    _docker_pronto
+    falso_script systemctl <<'F'
+[ "$1" != is-active ]
+F
+    assert_status 1 item_docker_ok
+    item_docker
+    assert_contains "$(chamadas)" 'systemctl enable --now docker.service'
+}
+
+test_docker_shim_without_service_is_kept() {
+    . "$RAIZ/secoes/programacao.sh"
+    _docker_pronto
+    falso systemctl 1
+    item_docker_ok || _falha "docker do podman deveria contar como pronto"
+}
+
+test_vscode_warns_about_sandbox() {
+    . "$RAIZ/secoes/programacao.sh"
+    item_vscode
+    assert_contains "$(chamadas)" 'flatpak_instala com.visualstudio.code'
+    assert_contains "${AVISOS[*]}" 'VS Code'
+}

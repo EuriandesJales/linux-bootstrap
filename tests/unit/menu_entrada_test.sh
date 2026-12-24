@@ -90,3 +90,14 @@ test_sudo_refused_stops() {
     assert_status 77 menu --secoes=base --yes
     assert_eq "" "$(feitos)"
 }
+
+# No openSUSE, sudo -v pede senha mesmo a quem tem NOPASSWD, por causa do targetpw.
+test_nopasswd_is_not_asked_for_password() {
+    falso_script sudo <<'F'
+[ "$1" != -v ] || exit 1
+[ "$1" != -n ] || shift
+"$@"
+F
+    menu --secoes=base --yes >/dev/null || _falha "status $?"
+    assert_eq "feito.a_base feito.b_base " "$(feitos)"
+}

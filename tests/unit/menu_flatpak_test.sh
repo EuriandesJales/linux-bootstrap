@@ -3,6 +3,7 @@
 falso_sudo
 DISTRO=ubuntu OPT_DRY_RUN=0
 . "$RAIZ/distros/ubuntu.sh"
+pkg_tem() { [ "$1" = flatpak ]; }
 # Flatpak falso: $HOME/apps lista os instalados e $HOME/remotos, os repositórios do usuário.
 _flatpak() {
     touch "$HOME/apps" "$HOME/remotos"

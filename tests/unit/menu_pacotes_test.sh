@@ -124,3 +124,12 @@ F
     assert_contains "$(chamadas)" libnewt
     assert_not_contains "$(chamadas)" Syu
 }
+
+# python3 não é nome de pacote no Tumbleweed: é fornecido pelo python313.
+test_opensuse_finds_provided_names() {
+    _distro opensuse
+    falso_script zypper <<'F'
+case "$*" in *--provides*) exit 0 ;; *) exit 104 ;; esac
+F
+    pkg_disponivel python3 || _falha "deveria achar"
+}

@@ -31,7 +31,7 @@ _sabor_do_kernel() {
 }
 
 pkg_tem() { rpm -q --whatprovides "$1" >/dev/null 2>&1; }
-pkg_disponivel() { zypper --non-interactive --no-refresh search --match-exact "$1" >/dev/null 2>&1; }
+pkg_disponivel() { zypper --non-interactive --no-refresh search --provides --match-exact "$1" >/dev/null 2>&1; }
 pkg_lista_atualiza() { _zypper --gpg-auto-import-keys refresh; }
 pkg_instala() { _zypper install --no-recommends --auto-agree-with-licenses "$@"; }
 pkg_simula() {

@@ -39,16 +39,6 @@ item_fastfetch() {
         "$FASTFETCH_SHA256"
 }
 
-# instala_deb URL SHA256
-instala_deb() {
-    local pasta status=0
-    pasta=$(mktemp -d) || return 1
-    chmod 755 "$pasta"
-    fetch_verified "$1" "$2" "$pasta/pacote.deb" && pkg_instala "$pasta/pacote.deb" || status=1
-    rm -rf "$pasta"
-    return $status
-}
-
 item_uv_ok() { tem uv; }
 item_uv() {
     local pasta status=0
