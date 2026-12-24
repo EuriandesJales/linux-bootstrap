@@ -3,7 +3,7 @@
 set -u
 
 DEVBOX_DIR=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
-for _biblioteca in log args ambiente manifest pkg arquivos passo; do
+for _biblioteca in log args ambiente manifest pkg arquivos passo uninstall; do
     # shellcheck source=/dev/null
     . "$DEVBOX_DIR/lib/$_biblioteca.sh" || exit 1
 done
@@ -63,10 +63,13 @@ main() {
     case "$DEVBOX_ACTION" in
         help) usage ;;
         install) run_install ;;
+        uninstall) run_uninstall ;;
     esac
 }
 
 # Só executa quando chamado direto: os testes carregam este arquivo com `.`.
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+    # O exit no mesmo bloco evita que o bash volte a ler este arquivo, que pode ter mudado.
     main "$@"
+    exit
 fi
