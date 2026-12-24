@@ -35,10 +35,15 @@ item_devbox_container_ok() {
     [ -e "$(_devbox_casa)/.devbox-instalado" ] && tem podman && podman container exists "$(_devbox_nome)"
 }
 item_devbox_container() {
-    local nome casa imagem repo=$BOOTSTRAP_DIR
+    local nome casa imagem versao repo=$BOOTSTRAP_DIR
     nome=$(_devbox_nome) casa=$(_devbox_casa)
     case "$nome" in
-        *alpine) imagem=docker.io/library/alpine:latest ;;
+        *alpine)
+            imagem=docker.io/library/alpine:latest
+            # O Distrobox 1.7 não prepara o Alpine 3.25: o chpasswd novo recusa a senha que ele gera.
+            versao=$(distrobox version 2>/dev/null)
+            version_ge "${versao##* }" 1.8 || imagem=docker.io/library/alpine:3.23
+            ;;
         *) imagem=docker.io/library/debian:stable ;;
     esac
     # Fora da pasta pessoal, o container vê os arquivos do computador em /run/host.
@@ -47,6 +52,13 @@ item_devbox_container() {
     mkdir -p "$casa" || return 1
     if ! podman container exists "$nome"; then
         roda distrobox create --yes --name "$nome" --image "$imagem" --home "$casa" || return 1
+        info "preparando o container..."
+        if ! roda distrobox enter --no-tty "$nome" -- true; then
+            # Sem isto, as próximas tentativas usariam o container quebrado. A pasta pessoal fica.
+            roda podman rm -f "$nome"
+            erro "o container não iniciou."
+            return 1
+        fi
     fi
     info "instalando o devbox no container; leva alguns minutos..."
     # PATH limpo: o do computador inclui ~/.local/bin, e o devbox acharia que já tem tudo.

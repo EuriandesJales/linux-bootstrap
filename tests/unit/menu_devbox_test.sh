@@ -17,7 +17,7 @@ test_container_has_own_home() {
 }
 test_devbox_runs_inside() {
     item_devbox_container >/dev/null
-    assert_contains "$(grep '^distrobox enter' "$CHAMADAS")" "devbox-debian"
+    assert_contains "$(grep '^distrobox enter' "$CHAMADAS")" devbox-debian
     assert_contains "$(grep '^distrobox enter' "$CHAMADAS")" "/devbox.sh --yes"
 }
 test_host_settings_do_not_leak() {
@@ -51,6 +51,7 @@ test_host_zshrc_untouched() {
 }
 test_alpine_base() {
     OPT_BASE_DEVBOX=alpine
+    falso distrobox 0 'distrobox: 1.8.2.2'
     item_devbox_container >/dev/null
     assert_contains "$(chamadas)" '--name devbox-alpine --image docker.io/library/alpine:latest'
 }
@@ -65,4 +66,27 @@ F
     item_distrobox && item_distrobox_ok || _falha "status $?"
     item_distrobox
     assert_eq 'usermod --add-subuids 165536-231071 --add-subgids 165536-231071 ana' "$(grep ^usermod "$CHAMADAS")"
+}
+
+# O Distrobox 1.7 (Ubuntu 24.04) não prepara containers do Alpine 3.25: o chpasswd novo recusa a senha dele.
+test_old_distrobox_uses_older_alpine() {
+    OPT_BASE_DEVBOX=alpine
+    falso distrobox 0 'distrobox: 1.7.0'
+    item_devbox_container >/dev/null
+    assert_contains "$(chamadas)" '--image docker.io/library/alpine:3.23'
+}
+test_new_container_that_does_not_start_is_removed() {
+    falso_script distrobox <<'F'
+[ "$1" != enter ] || exit 1
+F
+    assert_status 1 item_devbox_container
+    assert_contains "$(chamadas)" 'podman rm -f devbox-debian'
+}
+test_old_container_is_never_removed() {
+    falso podman
+    falso_script distrobox <<'F'
+[ "$1" != enter ] || exit 1
+F
+    assert_status 1 item_devbox_container
+    assert_not_contains "$(chamadas)" 'podman rm'
 }

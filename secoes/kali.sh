@@ -5,7 +5,7 @@
 . "$BOOTSTRAP_DIR/imagens/kali.env"
 
 secao_kali_titulo='VM do Kali'
-secao_kali_resumo='baixa 4 GB e ocupa cerca de 15 GB'
+secao_kali_resumo='baixa 4 GB e ocupa cerca de 17 GB'
 secao_kali_itens() { echo "kali_vm|Máquina virtual do Kali $KALI_VERSION"; }
 
 KALI_DISCOS=/var/lib/libvirt/images
