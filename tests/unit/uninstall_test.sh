@@ -291,6 +291,16 @@ test_uninstall_needs_privilege_for_packages() {
     _nada_removido
 }
 
+# Disco cheio: copiar falha, mover funciona.
+test_edited_file_survives_full_disk() {
+    _instalado
+    echo EDITADO >> "$HOME/.zshrc"
+    cp() { return 1; }
+    run_uninstall > /dev/null 2>&1 || true
+    assert_contains "$(cat "$HOME"/.zshrc*)" EDITADO
+    assert_contains "$(cat "$HOME"/.zshrc*)" ORIGINAL
+}
+
 test_edited_file_survives_when_it_cannot_be_moved() {
     _instalado
     echo EDITADO >> "$HOME/.zshrc"

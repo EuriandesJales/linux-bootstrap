@@ -24,6 +24,7 @@ for arquivo in "${arquivos[@]}"; do
     for teste in $testes; do
         casa="$area/$teste"
         mkdir -p "$casa"
+        # shellcheck disable=SC2016  # quem expande é o bash do teste
         if saida=$(
             cd "$casa" || exit 1
             env -u DEVBOX_HOME -u XDG_STATE_HOME -u XDG_CONFIG_HOME -u SUDO_USER HOME="$casa" \

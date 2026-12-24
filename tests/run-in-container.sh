@@ -26,5 +26,6 @@ read -ra extras <<<"${CONTAINER_ARGS:-}"
 [ -z "${TEST_PREP:-}" ] || extras+=(-v "$(realpath "$TEST_PREP"):/prep.sh:ro")
 
 echo "== $imagem: $script"
+# shellcheck disable=SC2016  # quem expande $1 é o sh do container
 "$cli" run --rm -v "$RAIZ:/src:ro" "${extras[@]}" "$imagem" \
     sh -c 'if [ -f /prep.sh ]; then . /prep.sh; fi; exec sh "/src/$1"' _ "$script" </dev/null

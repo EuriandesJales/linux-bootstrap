@@ -21,10 +21,9 @@ test_plugins_match_lockfile() {
     [ -n "$esperado" ] || _falha "commit não encontrado no lockfile"
     assert_eq "$esperado" "$(git -C "$NV/lazy/LazyVim" rev-parse HEAD)"
     # O Lazy regrava o lockfile; se mudasse versões sozinho, pareceria escolha do usuário.
-    for f in /src/devbox/dotfiles/nvim "$HOME/.config/nvim"; do
-        sed -n 's/^ *"\([^"]*\)": {.*"commit": "\([^"]*\)".*/\1 \2/p' $f/lazy-lock.json | sort >/tmp/trava.$(basename "$(dirname $f)")
-    done
-    cmp /tmp/trava.dotfiles /tmp/trava.config || _falha "o lockfile instalado mudou"
+    versoes() { sed -n 's/^ *"\([^"]*\)": {.*"commit": "\([^"]*\)".*/\1 \2/p' "$1" | sort; }
+    [ "$(versoes /src/devbox/dotfiles/nvim/lazy-lock.json | wc -l)" -gt 20 ] || _falha "lockfile não lido"
+    assert_eq "$(versoes /src/devbox/dotfiles/nvim/lazy-lock.json)" "$(versoes "$HOME/.config/nvim/lazy-lock.json")"
 }
 
 test_parsers_installed() {

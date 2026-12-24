@@ -247,6 +247,29 @@ test_copy_managed_dir_never_writes_through_links() {
     assert_eq base2 "$(cat "$HOME/nvim/init.lua")"
 }
 
+# Só um arquivo é link: a reinstalação não pode gravar no destino dele.
+test_copy_managed_dir_never_writes_through_linked_file() {
+    _pasta_nvim
+    mkdir "$HOME/dotfiles"
+    echo MEU > "$HOME/dotfiles/init.lua"
+    ln -sf "$HOME/dotfiles/init.lua" "$HOME/nvim/init.lua"
+    copy_managed_dir origem "$HOME/nvim" > /dev/null 2>&1
+    assert_eq MEU "$(cat "$HOME/dotfiles/init.lua")"
+    assert_eq base "$(cat "$HOME/nvim/init.lua")"
+}
+
+test_restore_backup_with_two_folder_copies_never_nests() {
+    mkdir "$HOME/nvim"
+    touch "$HOME/nvim/ORIGINAL"
+    backup_if_exists "$HOME/nvim"
+    mkdir "$HOME/nvim"
+    touch "$HOME/nvim/SEGUNDO"
+    backup_if_exists "$HOME/nvim"
+    restore_backup "$HOME/nvim" > /dev/null 2>&1
+    assert_eq ORIGINAL "$(ls "$HOME/nvim")"
+    assert_eq SEGUNDO "$(ls "$HOME"/nvim.devbox-bak.*)"
+}
+
 test_copy_managed_dir_never_writes_through_inner_links() {
     _pasta_nvim
     mkdir -p "$HOME/dotfiles/lua/plugins"

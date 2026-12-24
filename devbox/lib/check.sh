@@ -28,7 +28,7 @@ _check_terraform() (
     trava=.terraform.lock.hcl
     status=0
     temporaria=$(mktemp -d "${TMPDIR:-/tmp}/devbox.XXXXXX") || exit 1
-    # shellcheck disable=SC2329  # chamada pelo trap
+    # shellcheck disable=SC2317,SC2329  # chamada pelo trap
     _limpa() {
         if [ -f "$temporaria/trava" ]; then
             cmp -s "$temporaria/trava" "$trava" || cp -p "$temporaria/trava" "$trava"
