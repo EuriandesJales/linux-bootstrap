@@ -40,12 +40,14 @@ test_kernel_change_detected_in_each_distro() {
     for d in 'opensuse:  kernel-longterm' 'ubuntu:Inst linux-image-7.1.0-3-generic [6.8]' 'arch:linux-cachyos'; do
         _distro "${d%%:*}"
         pkg_simula() { cat "$HOME/plano"; }
+        pkg_tem() { return 1; }
         echo "${d#*:}" >"$HOME/plano"
         troca_kernel virtualbox || _falha "não viu a troca: $d"
     done
     for d in 'opensuse:  virtualbox-kmp-default kernel-default-devel' 'ubuntu:Inst linux-headers-generic' 'arch:linux-headers'; do
         _distro "${d%%:*}"
         pkg_simula() { cat "$HOME/plano"; }
+        pkg_tem() { return 1; }
         echo "${d#*:}" >"$HOME/plano"
         ! troca_kernel virtualbox || _falha "alarme falso: $d"
     done

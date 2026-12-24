@@ -59,3 +59,6 @@ F
 }
 menu() { bash "$RAIZ/bootstrap.sh" "$@" 2>&1; }
 feitos() { find "$HOME" -maxdepth 1 -name 'feito.*' -printf '%f\n' | sort | tr '\n' ' '; }
+
+# Nenhum teste unitário pode chegar ao gerenciador de pacotes de verdade.
+for _gerenciador in apt-get zypper pacman; do falso "$_gerenciador"; done

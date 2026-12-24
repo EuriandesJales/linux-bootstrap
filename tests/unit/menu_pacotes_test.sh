@@ -112,6 +112,13 @@ test_apt_other_errors_do_not_wait() {
     assert_status 1 pkg_instala x
     assert_eq 1 "$(grep -c ^apt-get "$CHAMADAS")"
 }
+test_apt_permission_error_does_not_wait() {
+    _distro ubuntu
+    falso apt-get 100 'E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)
+E: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), are you root?'
+    assert_status 1 pkg_instala x
+    assert_eq 1 "$(grep -c ^apt-get "$CHAMADAS")"
+}
 test_apt_never_removes_packages() {
     _distro ubuntu
     falso apt-get

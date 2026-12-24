@@ -35,7 +35,7 @@ _apt_get() {
             apt-get "$@" </dev/null 2>&1 | tee -a "$DEVBOX_LOG"; exit "${PIPESTATUS[0]}"); then
             return 0
         fi
-        grep -qE 'Could not get lock|Unable to (acquire|lock)' <<<"$saida" || return 1
+        grep -q 'Could not get lock' <<<"$saida" || return 1
         [ "$n" -gt 1 ] || warn "outro programa está instalando pacotes; esperando ele terminar..."
         sleep "${ESPERA_TRAVA:-10}"
     done
