@@ -163,6 +163,12 @@ configuração que você editou, rascunhos e arquivos não salvos do Neovim são
 Os scripts de `legado/`, sobretudo os de Arch e Pop!\_OS, têm problemas conhecidos, listados em
 "Problemas a não levar adiante" no plano acima. Leia antes de rodar.
 
+## Licença
+
+[MIT](LICENSE). As configurações do Neovim em `devbox/dotfiles/nvim` partem do
+[LazyVim Starter](https://github.com/LazyVim/starter), com licença
+[Apache 2.0](devbox/dotfiles/nvim/LICENSE-LazyVim).
+
 ## Testes
 
 Unitários, em segundos:
