@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # Ambiente do devbox. O zsh já carrega este arquivo; no bash, use: . ~/.devbox/env.sh
 # sh POSIX.
 

@@ -212,3 +212,8 @@ managed_dir_current() {
         _ignorado "$rel" || cmp -s "$1/$rel" "$2/$rel" || return 1
     done < <(cd "$1" && find . -type f)
 }
+
+# ja_existe COMANDO PASTA: o usuário já tem o comando e ele não é o nosso (~/.devbox/PASTA).
+ja_existe() {
+    [ ! -e "$(devbox_home)/$2" ] && tem "$1"
+}
