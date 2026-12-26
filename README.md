@@ -2,6 +2,8 @@
 
 Scripts para preparar computadores e levar o terminal de trabalho para containers, VMs e WSL.
 
+**Versão 1.0**, em fase de testes. O escopo está fechado: daqui em diante, só correções.
+
 - **`devbox`** (pronto): instala uma IDE de terminal em Alpine, Debian e Ubuntu, e sabe se desinstalar.
 - **`bootstrap.sh`**: menu que prepara o computador depois da instalação, em openSUSE,
   Ubuntu/Pop!\_OS 24.04 ou mais novo e Arch/CachyOS.
@@ -226,7 +228,7 @@ configuração que você editou, rascunhos e arquivos não salvos do Neovim são
 | --- | --- |
 | `devbox.sh`, `devbox/` | Instalador da IDE de terminal |
 | `legado/` | Scripts antigos de pós-instalação (openSUSE, Arch/CachyOS, Pop!\_OS), até a troca terminar |
-| `extras/` | Personalização do desktop: rice do openSUSE e configuração do i3 |
+| `extras/` | Personalização do desktop: [rice do openSUSE](extras/README.md), papel de parede e configuração do i3 |
 | `tests/` | Testes automáticos |
 | `docs/` | Design, planos e o [roteiro de teste no WSL](docs/teste-wsl.md) |
 

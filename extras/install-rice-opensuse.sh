@@ -42,7 +42,7 @@ on_exit() {
     echo
     echo "================ RESUMO ($(date -Is), ${dur}s, exit=$rc) ================"
     echo "Hyprland: $(Hyprland --version 2>/dev/null | head -1 || echo 'não instalado')"
-    echo "Binários: noctalia=$(command -v noctalia || echo AUSENTE) | mpvpaper=$(command -v mpvpaper || echo AUSENTE) | satty=$(command -v satty || echo AUSENTE) | fuzzel=$(command -v fuzzel || echo AUSENTE)"
+    echo "Binários: noctalia=$(command -v noctalia || echo AUSENTE) | satty=$(command -v satty || echo AUSENTE) | fuzzel=$(command -v fuzzel || echo AUSENTE)"
     echo "Noctalia: versão=$(noctalia --version 2>/dev/null | head -1 || echo -) | rpm=$(rpm -q noctalia 2>/dev/null || echo não) | config=$([[ -f $HOME/.config/noctalia/config.toml ]] && echo existe || echo ausente) | paleta=$([[ -f $HOME/.config/noctalia/palettes/Ultraviolet.json ]] && echo existe || echo ausente)"
     echo "Agenda: vdirsyncer=$(command -v vdirsyncer || echo AUSENTE) | khal=$(command -v khal || echo AUSENTE)"
     echo "Screenshot: satty=$(command -v satty || echo AUSENTE)"
@@ -99,6 +99,7 @@ write_once() {
   write_file "$dest"
 }
 
+RICE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # a imagem do papel de parede vem do repositório
 CFG="$HOME/.config"; BIN="$HOME/.local/bin"; SHARE="$HOME/.local/share"
 mkdir -p "$CFG" "$BIN" "$SHARE"
 export PATH="$BIN:$PATH"
@@ -133,7 +134,7 @@ if zypper lr -u 2>/dev/null | grep -q 'X11:Wayland.repo'; then
 fi
 
 # OBS X11:Wayland — hospeda utilitários Wayland ausentes/atrasados no OSS
-# (satty, nwg-look, mpvpaper, swww/awww, cliphist, hyprland-extras, quickshell...).
+# (satty, nwg-look, cliphist, hyprland-extras, quickshell...).
 # Testa vários alvos de build (Factory vs Tumbleweed vs Leap) até achar um válido.
 OBS_OK=0
 for d in $OBS_CANDIDATES; do
@@ -141,9 +142,9 @@ for d in $OBS_CANDIDATES; do
     OBS_OK=1; info "X11:Wayland → alvo ${d}"; break
   fi
 done
-(( OBS_OK )) || warn "X11:Wayland indisponível; satty/nwg-look/mpvpaper podem faltar (veja o resumo final)."
+(( OBS_OK )) || warn "X11:Wayland indisponível; satty/nwg-look podem faltar (veja o resumo final)."
 
-# Packman — codecs multimídia completos (ffmpeg, vlc-codecs, gstreamer-plugins-*).
+# Packman — codecs multimídia completos (ffmpeg, gstreamer-plugins-*).
 # Prioridade 90 (menor que OSS=99) + vendor change só para pacotes multimídia.
 add_repo "packman" "https://ftp.gwdg.de/pub/linux/misc/packman/suse/${PM_DIST}/"
 as_root zypper --non-interactive modifyrepo --priority 90 packman >/dev/null || true
@@ -181,10 +182,8 @@ log "A5. Terminal, shell e CLI"
 pkg_install alacritty zsh git curl fzf tmux btop jq socat unzip xz tar \
   fontconfig fastfetch
 
-log "A6. Launcher, wallpapers animados, clipboard, screenshot"
+log "A6. Launcher, clipboard, screenshot"
 pkg_install fuzzel                      # launcher Wayland-nativo (OSS)
-pkg_install mpvpaper mpv                 # vídeo-wallpaper (OBS)
-pkg_install swww awww                   # GIF/WebP animado (swww foi renomeado awww; um dos dois existirá)
 pkg_install wl-clipboard cliphist       # histórico de clipboard
 pkg_install grim slurp satty            # captura + anotação (satty: OBS)
 
@@ -201,11 +200,10 @@ else
 fi
 
 log "A7. Ferramentas de usuário (paridade com KDE/GNOME)"
-pkg_install thunar thunar-archive-plugin thunar-volman file-roller gvfs gvfs-backends udiskie
-pkg_install vlc vlc-codecs             # aceleração VA-API/VDPAU já vem embutida nos plugins do vlc
+pkg_install nautilus file-roller gvfs gvfs-backends udiskie
+pkg_install gnome-keyring              # guarda o login do Google Agenda feito no Noctalia
 pkg_install pavucontrol NetworkManager-applet blueman
 pkg_install nwg-look qt6ct papirus-icon-theme adwaita-icon-theme gtk3-metatheme-adwaita
-pkg_install nwg-dock-hyprland           # fallback de dock (OBS), caso o dock do Noctalia não sirva
 # Fontes de sistema + dconf: sem uma fonte sans instalada o Noctalia (que usa a fonte do GTK) fica sem texto
 pkg_install google-noto-sans-fonts google-noto-fonts dejavu-fonts google-noto-coloremoji-fonts dconf gsettings-desktop-schemas
 pkg_install python3 python3-pip flatpak   # khal não existe no zypper → instalado via pip (C11)
@@ -340,7 +338,7 @@ hl.monitor({
 local mod      = "SUPER"
 local term     = "alacritty"
 local launcher = "fuzzel"
-local files    = "thunar"
+local files    = "nautilus"
 local browser  = "firefox"
 local ipc      = "noctalia msg "
 
@@ -362,12 +360,17 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
     hl.exec_cmd("systemctl --user start hyprpolkitagent || /usr/libexec/lxqt-policykit-agent")
-    hl.exec_cmd("noctalia")                      -- barra + dock + notificações + painéis (v5)
-    hl.exec_cmd("~/.local/bin/wallpaper-ctl auto")
+    hl.exec_cmd("noctalia")                      -- barra + notificações + painéis (v5)
+    hl.exec_cmd("~/.local/bin/wallpaper-auto")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
     hl.exec_cmd("udiskie --automount --notify --no-tray")
     hl.exec_cmd("hypridle")
+end)
+
+-- Monitor ligado com a sessão aberta: papel de parede no formato dele
+hl.on("monitor.added", function()
+    hl.exec_cmd("~/.local/bin/wallpaper-auto")
 end)
 
 -- ---------------------------- APARÊNCIA -------------------------------------
@@ -483,13 +486,7 @@ for i = 1, 5 do
 end
 
 -- ---------------------------- REGRAS DE JANELA ------------------------------
--- Vídeo sempre opaco (evita blur pesado atrás de vídeo)
-hl.window_rule({
-    name  = "opaque-media",
-    match = { class = "^(vlc|mpv)$" },
-    opaque = true,
-})
-
+-- Vídeo no navegador sempre opaco (evita blur pesado atrás de vídeo)
 hl.window_rule({
     name  = "opaque-browser-video",
     match = { class = "^org\\.mozilla\\.firefox$", title = ".*(Video|YouTube|Twitch).*" },
@@ -520,6 +517,13 @@ hl.layer_rule({
     no_anim = true,
 })
 
+-- Captura de tela: a seleção some na hora, sem deixar um véu na foto
+hl.layer_rule({
+    name  = "screenshot-no-anim",
+    match = { namespace = "^(selection|hyprpicker)$" },
+    no_anim = true,
+})
+
 -- Blur na barra, dock, painéis e notificações do Noctalia
 hl.layer_rule({
     name  = "noctalia-blur",
@@ -546,7 +550,6 @@ hl.bind(mod .. " + B",      hl.dsp.exec_cmd(browser))
 hl.bind(mod .. " + A",      hl.dsp.exec_cmd("~/.local/bin/agenda-popup"))
 hl.bind(mod .. " + V",      hl.dsp.exec_cmd("cliphist list | fuzzel --dmenu --prompt 'clip ❯ ' | cliphist decode | wl-copy"))
 hl.bind(mod .. " + L",      hl.dsp.exec_cmd("loginctl lock-session"))
-hl.bind(mod .. " + SHIFT + W", hl.dsp.exec_cmd("~/.local/bin/wallpaper-ctl next"))
 
 -- Noctalia (painéis via IPC)
 hl.bind(mod .. " + S",     hl.dsp.exec_cmd(ipc .. "panel-toggle control-center"))
@@ -648,17 +651,31 @@ write_file "$BIN/screenshot" <<'EOF'
 mode="${1:-area}"; dir="$HOME/Pictures/Screenshots"; mkdir -p "$dir"
 out="$dir/shot-$(date +%Y%m%d-%H%M%S).png"
 if [[ $mode == area ]]; then
+  # Congela a tela antes da seleção: os painéis do Noctalia fecham assim que perdem o foco.
+  if command -v hyprpicker >/dev/null 2>&1; then
+    hyprpicker -r -z -d -q >/dev/null 2>&1 & congelada=$!
+    trap 'kill "$congelada" 2>/dev/null' EXIT
+    for _ in {1..20}; do
+      hyprctl layers | grep -q 'namespace: hyprpicker' && break
+      sleep 0.05
+    done
+  fi
   geom="$(slurp -b 0b0d17aa -c 7c3aedff)" || exit 0
-  shot=(grim -g "$geom" -t ppm -)
+  sleep 0.1   # a seleção precisa sumir da tela antes da captura
+  shot=(grim -g "$geom" -)
 else
-  shot=(grim -t ppm -)
+  shot=(grim -)
 fi
+foto="$(mktemp)"
+"${shot[@]}" >"$foto"
+if [[ -n "${congelada:-}" ]]; then kill "$congelada" 2>/dev/null; fi
+trap 'rm -f "$foto"' EXIT
 if command -v satty >/dev/null 2>&1; then
-  "${shot[@]}" | satty -f - --early-exit --copy-command wl-copy --output-filename "$out"
+  satty -f - --early-exit --copy-command wl-copy --output-filename "$out" <"$foto"
 elif flatpak info com.gabm.satty >/dev/null 2>&1; then
-  "${shot[@]}" | flatpak run com.gabm.satty -f - --early-exit --output-filename "$out"
+  flatpak run com.gabm.satty -f - --early-exit --output-filename "$out" <"$foto"
 else
-  if [[ $mode == area ]]; then grim -g "$geom" "$out"; else grim "$out"; fi
+  cp "$foto" "$out"
   wl-copy --type image/png <"$out" 2>/dev/null || true
   command -v notify-send >/dev/null && notify-send "Screenshot salvo" "$out"
 fi
@@ -791,7 +808,17 @@ custom_palette    = "Ultraviolet"  # ~/.config/noctalia/palettes/Ultraviolet.jso
 sync_color_scheme = true
 
 [wallpaper]
-enabled = false                    # o wallpaper (vídeo/GIF) fica com mpvpaper/awww via wallpaper-ctl
+enabled    = true
+fill_mode  = "crop"                # preenche a tela, sem faixas
+
+[wallpaper.default]                # o wallpaper-auto põe a versão ultrawide nos monitores largos
+path = "~/.local/share/wallpapers/ultravioleta-16x9.webp"
+
+[audio]
+enable_overdrive = true            # permite volume acima de 100%
+
+[control_center.calendar]
+show_events_card = true            # eventos do Google Agenda ao lado do calendário
 
 [bar.main]
 position           = "top"
@@ -805,16 +832,11 @@ end    = ["media", "tray", "notifications", "clipboard", "network", "bluetooth",
 [widget.clock]
 format = "{:%a, %d/%m  %H:%M}"
 
-[dock]
-enabled           = true
-position          = "bottom"
-smart_auto_hide   = true    # esconde sozinho quando a workspace tem janelas; aparece na workspace vazia
-auto_hide         = false   # (smart e auto_hide são modos excludentes; smart vence se ambos)
-reserve_space     = false   # NÃO reserva faixa no compositor: a dock sobrepõe a janela em vez de roubar espaço
-pinned            = ["firefox", "Alacritty", "thunar", "vlc"]
+[widget.network]
+show_label = false                 # só o ícone, sem o nome da interface
 
 [location]
-address = "Natal, RN"
+auto_locate = true                 # pela internet; para fixar, troque por: address = "Cidade, UF"
 
 [weather]
 enabled = true
@@ -832,8 +854,8 @@ choice=$(printf '%s\n' \
 case "$choice" in
   *Terminal)      exec alacritty ;;
   *Navegador)     exec firefox ;;
-  *Arquivos)      exec thunar ;;
-  *Música)        exec sh -c 'command -v spotify >/dev/null && spotify || vlc' ;;
+  *Arquivos)      exec nautilus ;;
+  *Música)        exec sh -c 'command -v spotify >/dev/null && exec spotify; flatpak info com.spotify.Client >/dev/null 2>&1 && exec flatpak run com.spotify.Client; exec xdg-open https://open.spotify.com' ;;
   *Mensagens)     exec sh -c 'command -v discord >/dev/null && discord || xdg-open https://web.whatsapp.com' ;;
   *Jogos)         exec sh -c 'command -v steam >/dev/null && steam || fuzzel' ;;
   *Configurações) exec sh -c 'noctalia msg settings-toggle 2>/dev/null || nwg-look' ;;
@@ -843,50 +865,39 @@ EOF
 chmod +x "$BIN/apps-menu"
 
 # -----------------------------------------------------------------------------
-log "C6. Wallpapers animados (mpvpaper + swww/awww)"
-WPDIR="$SHARE/wallpapers/animated"; mkdir -p "$WPDIR"
-write_file "$BIN/wallpaper-ctl" <<'EOF'
+log "C6. Papel de parede"
+# Duas versões da mesma arte: 16:9 e ultrawide (21:9). Quem exibe é o Noctalia.
+for f in ultravioleta-16x9.webp ultravioleta-21x9.webp; do
+  if [[ -f "$RICE_DIR/wallpapers/$f" ]]; then
+    install -Dm644 "$RICE_DIR/wallpapers/$f" "$SHARE/wallpapers/$f"
+  else
+    warn "imagem ausente ($f): rode o script de dentro do repositório clonado"
+  fi
+done
+write_file "$BIN/wallpaper-auto" <<'EOF'
 #!/usr/bin/env bash
-# wallpaper-ctl [auto|next|stop|<arquivo>]
-# Vídeos (mp4/webm/mkv) → mpvpaper (GPU, hwdec).  GIF/WebP/PNG/JPG → swww/awww.
-set -euo pipefail
-DIR="$HOME/.local/share/wallpapers/animated"
-SW="$(command -v awww || command -v swww || true)"
-STATE="$HOME/.cache/wallpaper-ctl.last"; mkdir -p "$(dirname "$STATE")"
-
-pick() { find "$DIR" -maxdepth 1 -type f \( -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mkv' \
-  -o -iname '*.gif' -o -iname '*.webp' -o -iname '*.png' -o -iname '*.jpg' \) | sort | shuf -n1; }
-
-apply() {
-  local f="$1"; echo "$f" >"$STATE"
-  case "${f,,}" in
-    *.mp4|*.webm|*.mkv)
-      pkill -x mpvpaper 2>/dev/null || true
-      mpvpaper -f -p -o "no-audio loop hwdec=auto panscan=1.0" '*' "$f" ;;
-    *)
-      pkill -x mpvpaper 2>/dev/null || true
-      [[ -n "$SW" ]] || { echo "swww/awww ausente" >&2; exit 1; }
-      pgrep -x "$(basename "$SW")-daemon" >/dev/null || { "${SW}-daemon" & sleep 1; }
-      "$SW" img "$f" --transition-type grow --transition-duration 1.6 --transition-fps 60 ;;
+# Papel de parede pelo formato de cada monitor: a arte 21:9 nos ultrawide, a 16:9 nos outros.
+# O Hyprland chama no login e quando um monitor é ligado. Imagem que você escolheu não é trocada.
+pasta="$HOME/.local/share/wallpapers"
+hyprctl monitors -j | jq -r '.[]
+  | (if .transform % 2 == 1 then .height / .width else .width / .height end) as $proporcao
+  | "\(.name) \(if $proporcao >= 2 then "21x9" else "16x9" end)"' |
+while read -r saida formato; do
+  # O Noctalia leva um instante para responder no login e para conhecer um monitor novo.
+  for _ in {1..50}; do
+    atual="$(noctalia msg wallpaper-get "$saida" 2>/dev/null)" && break
+    sleep 0.2
+  done
+  novo="$pasta/ultravioleta-$formato.webp"
+  case "$atual" in
+    "$novo") ;;
+    "" | "$pasta"/ultravioleta-*) noctalia msg wallpaper-set "$saida" "$novo" ;;
   esac
-}
-
-case "${1:-auto}" in
-  auto|next) f="$(pick)"; [[ -n "$f" ]] && apply "$f" || echo "Coloque arquivos em $DIR" >&2 ;;
-  stop)      pkill -x mpvpaper 2>/dev/null || true ;;
-  *)         apply "$1" ;;
-esac
+done
 EOF
-chmod +x "$BIN/wallpaper-ctl"
-
-# Gera um loop abstrato ultravioleta de placeholder (substitua pelos seus vídeos 4K/HD)
-if [[ -z "$(ls -A "$WPDIR" 2>/dev/null)" ]] && command -v ffmpeg >/dev/null; then
-  info "gerando wallpaper animado de exemplo (ffmpeg gradients)…"
-  ffmpeg -loglevel error -y -f lavfi \
-    -i "gradients=s=1920x1080:r=30:d=20:c0=0b0d17:c1=7c3aed:c2=38bdf8:c3=a855f7:nb_colors=4:speed=0.015" \
-    -c:v libx264 -pix_fmt yuv420p -crf 22 "$WPDIR/ultraviolet-flow.mp4" \
-    || warn "ffmpeg não gerou o exemplo (codec x264 requer Packman). Coloque seus vídeos em $WPDIR"
-fi
+chmod +x "$BIN/wallpaper-auto"
+if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && pgrep -x noctalia >/dev/null; then "$BIN/wallpaper-auto" || true; fi
+rm -f "$BIN/wallpaper-ctl"   # resto do antigo papel de parede em vídeo
 
 # -----------------------------------------------------------------------------
 log "C7. Alacritty"
@@ -939,6 +950,11 @@ blue = "#7dd3fc"
 magenta = "#c084fc"
 cyan = "#67e8f9"
 white = "#ffffff"
+
+[[keyboard.bindings]]
+key = "Return"
+mods = "Shift"
+chars = "\u001B\r"
 EOF
 
 # -----------------------------------------------------------------------------
@@ -973,7 +989,7 @@ radius=14
 EOF
 
 # -----------------------------------------------------------------------------
-log "C9. Zsh (.zshrc + .p10k.zsh) e Tmux (.tmux.conf)"
+log "C9. Zsh (.zshrc + .p10k.zsh)"
 write_file "$HOME/.zshrc" <<'EOF'
 # Powerlevel10k instant prompt (deve ficar no topo)
 if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
@@ -993,8 +1009,8 @@ export FZF_DEFAULT_OPTS='--height 40% --layout=reverse --border --color=bg+:#141
 alias ll='ls -lah --color=auto'
 alias gs='git status'
 alias ff='fastfetch'
-alias wp='wallpaper-ctl next'
 alias agenda='khal list today 14d'
+alias clip='wl-copy'
 
 # Auto-start do Hyprland em TTY1 (descomente se NÃO usar SDDM/GDM):
 # if [[ -z $WAYLAND_DISPLAY && $XDG_VTNR -eq 1 ]]; then
@@ -1042,47 +1058,6 @@ typeset -g POWERLEVEL9K_PROMPT_CHAR_ERROR_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND='
 typeset -g POWERLEVEL9K_PROMPT_CHAR_{OK,ERROR}_VIINS_CONTENT_EXPANSION='❯'
 EOF
 
-write_file "$HOME/.tmux.conf" <<'EOF'
-# Prefixo ergonômico
-unbind C-b
-set -g prefix C-a
-bind C-a send-prefix
-
-set -g mouse on
-set -g base-index 1
-setw -g pane-base-index 1
-set -g renumber-windows on
-set -g history-limit 50000
-set -sg escape-time 0
-set -g default-terminal "tmux-256color"
-set -ag terminal-overrides ",*:RGB"
-setw -g mode-keys vi
-
-# Navegação estilo Vim entre painéis
-bind h select-pane -L
-bind j select-pane -D
-bind k select-pane -U
-bind l select-pane -R
-bind -r H resize-pane -L 5
-bind -r J resize-pane -D 5
-bind -r K resize-pane -U 5
-bind -r L resize-pane -R 5
-bind | split-window -h -c "#{pane_current_path}"
-bind - split-window -v -c "#{pane_current_path}"
-bind r source-file ~/.tmux.conf \; display "recarregado"
-
-# Tema ultravioleta
-set -g status-position bottom
-set -g status-style "bg=#0b0d17,fg=#d8d4ff"
-set -g status-left  "#[bg=#7c3aed,fg=#ffffff,bold]  #S #[bg=#0b0d17,fg=#7c3aed]"
-set -g status-right "#[fg=#3b2a73]#[bg=#3b2a73,fg=#d8d4ff]  %d/%m  #[bg=#a855f7,fg=#0b0d17,bold]  %H:%M "
-setw -g window-status-format         " #I:#W "
-setw -g window-status-current-format "#[bg=#a855f7,fg=#0b0d17,bold] #I:#W "
-set -g pane-border-style        "fg=#3b2a73"
-set -g pane-active-border-style "fg=#a855f7"
-set -g message-style "bg=#141733,fg=#38bdf8"
-EOF
-
 # -----------------------------------------------------------------------------
 log "C10. Consistência GTK/Qt (tema escuro, Papirus, qt6ct)"
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
@@ -1090,7 +1065,7 @@ gsettings set org.gnome.desktop.interface icon-theme   'Papirus-Dark' 2>/dev/nul
 gsettings set org.gnome.desktop.interface gtk-theme    'Adwaita-dark' 2>/dev/null || true
 gsettings set org.gnome.desktop.interface font-name    'Noto Sans 10' 2>/dev/null || true
 # O Noctalia v5 resolve ícones de apps pelo tema de ícones do GTK (não do Qt).
-# Sem isso (ou sem dconf/gsettings na sessão) a barra, dock e launcher ficam sem ícones.
+# Sem isso (ou sem dconf/gsettings na sessão) a barra e o launcher ficam sem ícones.
 for g in gtk-3.0 gtk-4.0; do
   write_file "$CFG/$g/settings.ini" <<'EOF'
 [Settings]
@@ -1111,7 +1086,9 @@ standard_dialogs=default
 EOF
 
 # -----------------------------------------------------------------------------
-log "C11. Google Agenda — vdirsyncer (OAuth) + khal + timer systemd --user"
+log "C11. Google Agenda — SUPER+A (Noctalia) e, opcional, vdirsyncer + khal"
+# O caminho simples é a conta do Google no próprio Noctalia; SUPER+A mostra os passos.
+# vdirsyncer + khal é a alternativa para ler a agenda no terminal, com credenciais próprias.
 VENV="$SHARE/vdirsyncer-venv"
 if [[ ! -x "$VENV/bin/vdirsyncer" ]]; then
   python3 -m venv "$VENV"
@@ -1173,11 +1150,24 @@ EOF
 
 write_file "$BIN/agenda-popup" <<'EOF'
 #!/usr/bin/env bash
-# Popup "Google Agenda": eventos dos próximos 14 dias (khal) em fuzzel translúcido.
-# Atalho: SUPER+A. No Noctalia, aponte um botão custom da barra para este script.
-out="$(khal list --day-format '── {name}, {date} ──' --format '{start-end-time-style}  {title}' today 14d 2>/dev/null)"
-[[ -n "$out" ]] || out="Sem eventos (rode: vdirsyncer sync)"
-printf '%s\n' "$out" | fuzzel --dmenu --prompt "󰃭 Agenda ❯ " --lines 16 --width 60 >/dev/null || true
+# Agenda (SUPER+A): abre os eventos; sem conta conectada, mostra como conectar o Google Agenda.
+if [[ -s "$HOME/.local/share/vdirsyncer/google_token" ]]; then
+  out="$(khal list --day-format '── {name}, {date} ──' --format '{start-end-time-style}  {title}' today 14d 2>/dev/null)"
+  printf '%s\n' "${out:-Sem eventos nos próximos 14 dias}" \
+    | fuzzel --dmenu --prompt "󰃭 Agenda ❯ " --lines 16 --width 60 >/dev/null || true
+elif noctalia config export --credentials omit 2>/dev/null | grep -q '^ *\[calendar\.account\.'; then
+  exec noctalia msg panel-toggle control-center calendar
+else
+  printf '%s\n' \
+    "Conectar o Google Agenda (só uma vez):" \
+    "1. Tecle Enter aqui: abre Configurações → Calendário" \
+    "2. Em Contas, adicione uma conta e escolha Google" \
+    "3. ID da Conta: um apelido, como pessoal (não é o e-mail)" \
+    "4. Salvar e Conectar → autorize no navegador" \
+    "Pronto: SUPER+A passa a mostrar seus eventos. Esc cancela." \
+    | fuzzel --dmenu --prompt "󰃭 Agenda ❯ " --lines 6 --width 64 >/dev/null || exit 0
+  exec noctalia msg settings-open calendar
+fi
 EOF
 chmod +x "$BIN/agenda-popup"
 
@@ -1186,6 +1176,8 @@ write_file "$SYSD/vdirsyncer.service" <<'EOF'
 [Unit]
 Description=Sync Google Calendar (vdirsyncer)
 After=network-online.target
+# Sem login feito, não tenta (e não falha) a cada 10 minutos.
+ConditionPathExists=%h/.local/share/vdirsyncer/google_token
 [Service]
 Type=oneshot
 ExecStart=%h/.local/bin/vdirsyncer sync
@@ -1220,16 +1212,12 @@ ${C_P}══════════════ PRÓXIMOS PASSOS ════�
 1) Serviços de usuário (systemd --user):
      systemctl --user enable --now pipewire pipewire-pulse wireplumber
      systemctl --user enable --now hyprpolkitagent.service   # se existir
-     systemctl --user enable --now vdirsyncer.timer          # só DEPOIS do passo 2
 
-2) Autenticar o Google Agenda (uma única vez):
-     a. console.cloud.google.com → novo projeto → ativar "Google Calendar API"
-        e "CalDAV API" → Tela de consentimento OAuth (Externo/Teste, adicione seu
-        e-mail como usuário de teste) → Credenciais → ID do cliente OAuth → "App para computador".
-     b. Cole os valores em:  ~/.config/vdirsyncer/client_id  e  client_secret
-     c. vdirsyncer discover google_cal      # abre o navegador / mostra URL de login
-     d. vdirsyncer sync
-     e. khal list today 7d                  # teste; depois SUPER+A abre o popup
+2) Conectar o Google Agenda (uma única vez):
+     a. SUPER+A mostra os passos; Enter abre Configurações → Calendário.
+     b. Em Contas, adicione uma conta: provedor Google, ID = um apelido (não o e-mail).
+     c. Salvar e Conectar → autorize no navegador. SUPER+A passa a mostrar os eventos.
+     Para ler a agenda também no terminal (khal): extras/README.md no repositório.
 
 3) Validar a sessão:
      - SDDM/GDM: na tela de login escolha a sessão "Hyprland" e entre.
@@ -1239,13 +1227,14 @@ ${C_P}══════════════ PRÓXIMOS PASSOS ════�
         echo \$XDG_SESSION_TYPE                  # → wayland
         systemctl --user --failed
         pgrep -a noctalia      # log: ~/.cache/noctalia/noctalia.log
-        wallpaper-ctl auto
+        noctalia msg wallpaper-get
 
 4) Powerlevel10k: abra um novo terminal (a fonte do Alacritty já é Nerd Font).
    No GNOME Terminal/outros, selecione "MesloLGS NF".
 
-5) Wallpapers: coloque MP4/WebM/GIF em  ~/.local/share/wallpapers/animated/
-   e use  SUPER+SHIFT+W  para alternar.
+5) Papel de parede: cada monitor recebe a versão do formato dele (16:9 ou ultrawide).
+   Para usar outra imagem: SUPER+, → Papel de Parede, ou
+     noctalia msg wallpaper-set /caminho/da/imagem
 
 Dica: SUPER+, abre o Settings do Noctalia v5; ele grava em ~/.local/state/noctalia/settings.toml
 (vence o ~/.config/noctalia/config.toml gerado aqui). Se algum ajuste "não pega", olhe esse arquivo.
