@@ -1,3 +1,9 @@
+<img src="docs/imagens/banner.webp" alt="KitMagoLinux" width="100%">
+
+![Bash](https://img.shields.io/badge/Bash-211A3D?style=flat-square&logo=gnubash&logoColor=4EAA25)
+[![Testes](https://img.shields.io/github/actions/workflow/status/EuriandesJales/KitMagoLinux/test.yml?style=flat-square&label=Testes&labelColor=211A3D)](https://github.com/EuriandesJales/KitMagoLinux/actions/workflows/test.yml)
+[![Licença MIT](https://img.shields.io/badge/Licença-MIT-A78BFA?style=flat-square&labelColor=211A3D)](LICENSE)
+
 # KitMagoLinux
 
 Scripts para preparar computadores e levar o terminal de trabalho para containers, VMs e WSL.
