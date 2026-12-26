@@ -14,7 +14,7 @@ _timeshift_pronto() {
 snapshot_antes() {
     if _snapper_pronto; then
         SNAPSHOT_PRE=$(sudo snapper -c root create --type pre --print-number --cleanup-algorithm number \
-            --description 'linux-bootstrap' 2>>"$DEVBOX_LOG" </dev/null)
+            --description 'KitMagoLinux' 2>>"$DEVBOX_LOG" </dev/null)
         [[ $SNAPSHOT_PRE =~ ^[0-9]+$ ]] || {
             SNAPSHOT_PRE=''
             _snapshot_falhou
@@ -28,7 +28,7 @@ snapshot_antes() {
         fi
     elif _timeshift_pronto; then
         info "criando um snapshot com o Timeshift; o primeiro pode demorar..."
-        roda sudo timeshift --create --scripted --comments 'linux-bootstrap' || {
+        roda sudo timeshift --create --scripted --comments 'KitMagoLinux' || {
             _snapshot_falhou
             return 1
         }
@@ -47,5 +47,5 @@ _snapshot_falhou() {
 snapshot_depois() {
     [ -n "$SNAPSHOT_PRE" ] || return 0
     roda sudo snapper -c root create --type post --pre-number "$SNAPSHOT_PRE" --cleanup-algorithm number \
-        --description 'linux-bootstrap' || warn "não consegui criar o snapshot final."
+        --description 'KitMagoLinux' || warn "não consegui criar o snapshot final."
 }

@@ -49,11 +49,11 @@ test_cancel_changes_nothing() {
     grep -aq 'Sistema base' /tmp/tela || _falha "o menu não abriu" "$(tail -c 600 /tmp/tela)"
     grep -aq cancelado /tmp/tela || _falha "não cancelou" "$(tail -c 600 /tmp/tela)"
     [ "$(lista_pacotes)" = "$(cat /tmp/antes)" ] || _falha "algo foi instalado"
-    assert_no_file /home/ana/.local/state/linux-bootstrap
+    assert_no_file /home/ana/.local/state/KitMagoLinux
 }
 
 test_base_installs() {
-    menu --secoes=base --yes || _falha "status $?" "$(tail -n 25 /home/ana/.local/state/linux-bootstrap/*.log)"
+    menu --secoes=base --yes || _falha "status $?" "$(tail -n 25 /home/ana/.local/state/KitMagoLinux/*.log)"
     for c in git curl wget gcc make zsh tmux micro alacritty fastfetch flatpak uv tldr ipython; do
         como_ana "PATH=\$HOME/.local/bin:\$PATH; command -v $c" || _falha "falta $c"
     done

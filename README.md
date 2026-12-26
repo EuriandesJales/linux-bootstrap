@@ -1,4 +1,4 @@
-# linux-bootstrap
+# KitMagoLinux
 
 Scripts para preparar computadores e levar o terminal de trabalho para containers, VMs e WSL.
 
@@ -11,8 +11,8 @@ Scripts para preparar computadores e levar o terminal de trabalho para container
 ## Menu do computador
 
 ```bash
-wget -qO- https://github.com/EuriandesJales/linux-bootstrap/archive/main.tar.gz | tar xz
-cd linux-bootstrap-main && ./bootstrap.sh
+wget -qO- https://github.com/EuriandesJales/KitMagoLinux/archive/main.tar.gz | tar xz
+cd KitMagoLinux-main && ./bootstrap.sh
 ```
 
 Se faltar o `wget`, como no Arch, troque `wget -qO-` por `curl -L`. Quem já tem o git pode clonar o repositório.
@@ -34,7 +34,7 @@ dela, a não ser o `whiptail`, que desenha o menu.
 | `devbox` | Podman, Distrobox e um container com o devbox, com pasta pessoal própria |
 
 Rode com o seu usuário, sem `sudo`. Se algo falhar, o resto continua e o resumo diz o que faltou; rodar de
-novo tenta só isso. O log fica em `~/.local/state/linux-bootstrap/`.
+novo tenta só isso. O log fica em `~/.local/state/KitMagoLinux/`.
 
 | Opção | Efeito |
 | --- | --- |
@@ -111,7 +111,7 @@ dele e saem à parte. Os comandos com mais de uma opção estão na ordem openSU
 | Repositório do VS Code | `sudo zypper removerepo vscode` ou `sudo rm /etc/apt/sources.list.d/vscode.sources` |
 | Repositório da NVIDIA no openSUSE | Depois de tirar o driver, `sudo zypper removerepo nvidia` |
 | Flathub | Depois de tirar os aplicativos dele, `flatpak remote-delete --user flathub` |
-| Repositório `multilib` do Arch | O arquivo anterior está em `/etc/pacman.conf.antes-do-linux-bootstrap` |
+| Repositório `multilib` do Arch | O arquivo anterior está em `/etc/pacman.conf.antes-do-KitMagoLinux` |
 
 **Sem vídeo depois do driver da NVIDIA?** Ctrl+Alt+F3 abre um terminal de texto. Entre com o seu usuário, rode
 o comando da sua distribuição e reinicie com `sudo reboot`:
@@ -130,7 +130,7 @@ anterior e confirme com `sudo snapper rollback`.
 Num container, VM ou WSL, em x86_64:
 
 ```bash
-wget -qO- https://raw.githubusercontent.com/EuriandesJales/linux-bootstrap/main/devbox.sh | sh -s -- --yes
+wget -qO- https://raw.githubusercontent.com/EuriandesJales/KitMagoLinux/main/devbox.sh | sh -s -- --yes
 ```
 
 Imagens Debian e Ubuntu mínimas não trazem `wget`. Nelas, antes:
@@ -142,7 +142,7 @@ apt-get update && apt-get install -y wget ca-certificates
 Prefere ler antes de rodar? Clone e use o arquivo local:
 
 ```bash
-git clone https://github.com/EuriandesJales/linux-bootstrap && cd linux-bootstrap && sh devbox.sh --dry-run
+git clone https://github.com/EuriandesJales/KitMagoLinux && cd KitMagoLinux && sh devbox.sh --dry-run
 ```
 
 Rode como o seu usuário, não com `sudo`: o script pede `sudo` só para instalar pacotes. Depois, abra com

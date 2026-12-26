@@ -70,7 +70,7 @@ test_dry_run_writes_nothing() {
 
 test_log_goes_to_own_folder() {
     menu --secoes=base --yes >/dev/null
-    assert_contains "$(cat "$HOME"/.local/state/linux-bootstrap/*.log)" "Item A de base"
+    assert_contains "$(cat "$HOME"/.local/state/KitMagoLinux/*.log)" "Item A de base"
     assert_no_file "$HOME/.local/state/devbox"
 }
 

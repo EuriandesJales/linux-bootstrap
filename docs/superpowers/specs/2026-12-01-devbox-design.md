@@ -1,7 +1,7 @@
 # devbox — Design
 
 > Exportado de https://claude.ai/artifact/T63nNrMh5pEtJXJUgVxBnu. Só o design: as seções pessoais e o plano antigo ficaram de fora.
-> Onde houver diferença, valem `2026-12-23-linux-bootstrap.md` e a tabela "Correções ao spec" do plano `../plans/2026-12-23-devbox.md`.
+> Onde houver diferença, valem `2026-12-23-KitMagoLinux.md` e a tabela "Correções ao spec" do plano `../plans/2026-12-23-devbox.md`.
 
 ### Metas
 

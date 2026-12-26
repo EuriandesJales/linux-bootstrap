@@ -8,7 +8,7 @@
 # Este arquivo é sh POSIX porque o Alpine não tem bash. Ele só garante bash, curl, git e
 # ca-certificates, obtém o repositório e chama devbox/bin/devbox.
 
-DEVBOX_REPO_URL=${DEVBOX_REPO_URL:-https://github.com/EuriandesJales/linux-bootstrap}
+DEVBOX_REPO_URL=${DEVBOX_REPO_URL:-https://github.com/EuriandesJales/KitMagoLinux}
 DEVBOX_REF=${DEVBOX_REF:-main}
 
 aviso() { printf '%s\n' "$*" >&2; }

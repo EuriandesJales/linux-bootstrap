@@ -14,7 +14,7 @@ KALI_SHA256=$(sha256sum "$HOME/origem.7z" | cut -d' ' -f1)
 KALI_BYTES=$(wc -c <"$HOME/origem.7z")
 KALI_DISCOS="$HOME/discos"
 mkdir -p "$KALI_DISCOS"
-baixado="$HOME/.cache/linux-bootstrap/kali-linux-2026.4-qemu-amd64.7z"
+baixado="$HOME/.cache/KitMagoLinux/kali-linux-2026.4-qemu-amd64.7z"
 disco="$KALI_DISCOS/kali-2026.4.qcow2"
 item_kvm_rede_ok() { :; }
 falso df 0 'Filesystem 1024-blocks Used Available Capacity Mounted

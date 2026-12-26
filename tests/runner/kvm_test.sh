@@ -13,7 +13,7 @@ test_prepara_snapper() {
     sudo mkdir -p /mnt/btrfs && sudo mount -o loop /tmp/btrfs.img /mnt/btrfs
     sudo snapper -c root create-config /mnt/btrfs || _falha "create-config: $?"
 }
-_pares() { sudo snapper -c root list | grep -c linux-bootstrap; }
+_pares() { sudo snapper -c root list | grep -c KitMagoLinux; }
 test_snapshot_pair_created() { assert_eq 2 "$(_pares)"; }
 test_no_new_snapshot_on_second_run() { assert_eq 2 "$(_pares)"; }
 test_capture_without_root() {
@@ -25,7 +25,7 @@ test_capture_without_root() {
 }
 
 test_kvm_section() {
-    "$RAIZ/bootstrap.sh" --secoes=kvm --yes || _falha "status $?" "$(tail -n 40 ~/.local/state/linux-bootstrap/*.log)"
+    "$RAIZ/bootstrap.sh" --secoes=kvm --yes || _falha "status $?" "$(tail -n 40 ~/.local/state/KitMagoLinux/*.log)"
 }
 test_network_active() {
     assert_contains "$(_v net-list)" default

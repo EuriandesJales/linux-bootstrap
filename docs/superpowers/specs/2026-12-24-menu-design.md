@@ -1,7 +1,7 @@
 # Menu de pós-instalação — Design
 
 24 de dez. de 2026. Status: **aprovado**. Detalha os passos 3, 4 e 5 da "Ordem de trabalho" de
-[`2026-12-23-linux-bootstrap.md`](2026-12-23-linux-bootstrap.md), que continua valendo. Onde houver
+[`2026-12-23-KitMagoLinux.md`](2026-12-23-KitMagoLinux.md), que continua valendo. Onde houver
 diferença, vale este documento.
 
 ## Objetivo

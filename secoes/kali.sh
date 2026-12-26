@@ -39,7 +39,7 @@ _kali_7z() {
     for c in 7z 7zz; do tem "$c" && echo "$c" && return; done
     return 1
 }
-_kali_arquivo() { echo "$HOME/.cache/linux-bootstrap/$(basename "$KALI_URL")"; }
+_kali_arquivo() { echo "$HOME/.cache/KitMagoLinux/$(basename "$KALI_URL")"; }
 
 # _tem_espaco PASTA GB
 _tem_espaco() {

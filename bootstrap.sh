@@ -4,7 +4,7 @@
 set -u
 
 BOOTSTRAP_DIR=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
-export LOG_PASTA=linux-bootstrap
+export LOG_PASTA=KitMagoLinux
 for _arquivo in devbox/lib/{log,ambiente,arquivos,passo}.sh lib/{itens,menu,sistema,pacotes,flatpak,snapshot}.sh; do
     # shellcheck source=/dev/null
     . "$BOOTSTRAP_DIR/$_arquivo" || exit 1

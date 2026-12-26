@@ -88,7 +88,7 @@ test_multilib_enabled_with_backup() {
     assert_eq 1 "$(grep -c '^\[multilib\]' "$PACMAN_CONF")"
     assert_contains "$(cat "$PACMAN_CONF")" "[multilib]
 Include = /etc/pacman.d/mirrorlist"
-    assert_eq "$(cat "$HOME/original")" "$(cat "$PACMAN_CONF.antes-do-linux-bootstrap")"
+    assert_eq "$(cat "$HOME/original")" "$(cat "$PACMAN_CONF.antes-do-KitMagoLinux")"
 }
 
 test_wine_missing_is_warning() {

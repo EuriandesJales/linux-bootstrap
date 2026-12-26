@@ -10,7 +10,7 @@ _menu() { "$RAIZ/bootstrap.sh" --secoes=devbox "--base-devbox=$BASE" --yes; }
 
 test_devbox_section() {
     echo original >"$HOME/.zshrc"
-    _menu || _falha "status $?" "$(tail -n 60 ~/.local/state/linux-bootstrap/*.log)"
+    _menu || _falha "status $?" "$(tail -n 60 ~/.local/state/KitMagoLinux/*.log)"
 }
 test_tools_work_inside() {
     local saida

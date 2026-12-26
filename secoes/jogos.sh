@@ -66,7 +66,7 @@ _liga_i386() {
 _liga_multilib() {
     local conf=${PACMAN_CONF:-/etc/pacman.conf}
     grep -q '^\[multilib\]' "$conf" && return 0
-    [ -e "$conf.antes-do-linux-bootstrap" ] || roda sudo cp -p "$conf" "$conf.antes-do-linux-bootstrap" || return 1
+    [ -e "$conf.antes-do-KitMagoLinux" ] || roda sudo cp -p "$conf" "$conf.antes-do-KitMagoLinux" || return 1
     printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' | sudo tee -a "$conf" >/dev/null || return 1
     LISTA_ATUALIZADA=0
 }

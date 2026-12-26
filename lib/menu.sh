@@ -22,7 +22,7 @@ prepara_whiptail() {
 
 # O whiptail desenha na saída padrão e responde na de erro: aqui elas são trocadas.
 _whiptail() {
-    whiptail --title "linux-bootstrap · $(nome_da_distro)" --ok-button Continuar --cancel-button Cancelar \
+    whiptail --title "KitMagoLinux · $(nome_da_distro)" --ok-button Continuar --cancel-button Cancelar \
         "$@" 3>&1 1>&2 2>&3
 }
 
@@ -50,7 +50,7 @@ escolhe_itens() {
 }
 
 confirma_no_menu() {
-    whiptail --title "linux-bootstrap · $(nome_da_distro)" --yes-button Instalar --no-button Cancelar \
+    whiptail --title "KitMagoLinux · $(nome_da_distro)" --yes-button Instalar --no-button Cancelar \
         --scrolltext --yesno "$(texto_da_confirmacao)" 20 76
 }
 

@@ -1,8 +1,8 @@
-# linux-bootstrap — Plano do projeto
+# KitMagoLinux — Plano do projeto
 
 23 de dez. de 2026 · @Euriandes
 
-O `linux-bootstrap` passa a ter um menu para preparar o computador por seções e um `devbox.sh`, que leva o terminal de trabalho para containers, VMs e WSL. Status: **para aprovação**; nenhum código foi alterado.
+O `KitMagoLinux` passa a ter um menu para preparar o computador por seções e um `devbox.sh`, que leva o terminal de trabalho para containers, VMs e WSL. Status: **para aprovação**; nenhum código foi alterado.
 
 ## Fluxo de uso
 
@@ -31,7 +31,7 @@ O segundo caminho é o do dia a dia e vence em caso de conflito. O `devbox.sh` n
 ## Regras para os dois
 
 - **Idempotência:** cada passo confere o estado antes de agir. Rodar de novo não duplica pacote, linha de configuração, container nem download.
-- **Log:** um arquivo por execução em `~/.local/state/linux-bootstrap/` ou `~/.local/state/devbox/`, com o resumo do que falhou. Nada de log em `/tmp`.
+- **Log:** um arquivo por execução em `~/.local/state/KitMagoLinux/` ou `~/.local/state/devbox/`, com o resumo do que falhou. Nada de log em `/tmp`.
 - **Falhas:** um item que falha não derruba os outros; o código de saída final é diferente de zero.
 - **Sem perguntas quando pedido:** `--yes` confirma tudo, `--dry-run` só mostra o que faria.
 - **Segurança:** download com checksum conferido; nenhum segredo no repositório público.
@@ -42,7 +42,7 @@ O segundo caminho é o do dia a dia e vence em caso de conflito. O `devbox.sh` n
 O menu usa `whiptail`: marca com espaço, confirma com Enter, e cancelar não muda nada.
 
 ```
-linux-bootstrap · openSUSE Tumbleweed
+KitMagoLinux · openSUSE Tumbleweed
 [x] Sistema base
 [ ] Programação
 [ ] Aplicativos gráficos
@@ -93,7 +93,7 @@ O [design do devbox](https://claude.ai/artifact/T63nNrMh5pEtJXJUgVxBnu) continua
 
 | Ponto | No design | Neste plano |
 | --- | --- | --- |
-| Repositório | Projeto público `devbox` separado | Dentro do `linux-bootstrap` |
+| Repositório | Projeto público `devbox` separado | Dentro do `KitMagoLinux` |
 | Entrada | `install.sh` | `devbox.sh` na raiz, em `sh` POSIX |
 | Alvos | Alpine, Debian, Ubuntu e WSL, em VM, servidor ou container | Container ou VM Debian/Alpine, e WSL com Ubuntu |
 | `uv` na limpeza | Faltava na lista “nunca remover” | Nunca é removido |
@@ -105,7 +105,7 @@ O `--uninstall` remove só o que o devbox instalou, nunca o que já estava na m�
 Para baixar e rodar numa máquina qualquer:
 
 ```
-wget -qO- https://raw.githubusercontent.com/EuriandesJales/linux-bootstrap/main/devbox.sh | sh -s -- --yes
+wget -qO- https://raw.githubusercontent.com/EuriandesJales/KitMagoLinux/main/devbox.sh | sh -s -- --yes
 ```
 
 O `devbox.sh` baixado sozinho instala o `git`, clona o repositório e chama `devbox/`. Em imagem sem `wget` nem `curl` (Debian slim), instale um deles antes.
@@ -140,7 +140,7 @@ Dos scripts `dev-setup-*`, ficam de fora: LunarVim, pyenv, PostgreSQL, Metasploi
 
 ## Problemas a não levar adiante
 
-Conferidos no [repositório](https://github.com/EuriandesJales/linux-bootstrap), commit `b9f03f4`; o 404 do Hydra vem da versão anterior deste documento.
+Conferidos no [repositório](https://github.com/EuriandesJales/KitMagoLinux), commit `b9f03f4`; o 404 do Hydra vem da versão anterior deste documento.
 
 | Gravidade | Script | Problema | Correção |
 | --- | --- | --- | --- |

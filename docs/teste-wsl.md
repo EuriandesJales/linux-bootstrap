@@ -21,7 +21,7 @@ Dentro dela, com o usuário comum:
 2. **Instalar.** Só o `sudo` pode pedir senha. O resumo não deve ter linhas em "falharam".
 
    ```bash
-   wget -qO- https://raw.githubusercontent.com/EuriandesJales/linux-bootstrap/main/devbox.sh | sh -s -- --yes
+   wget -qO- https://raw.githubusercontent.com/EuriandesJales/KitMagoLinux/main/devbox.sh | sh -s -- --yes
    ```
 
 3. **Conferir o PATH.** O caminho não pode começar com `/mnt/c`, mesmo com Node instalado no Windows.
@@ -46,7 +46,7 @@ Dentro dela, com o usuário comum:
 6. **Desinstalar.** Responda `s`.
 
    ```bash
-   wget -qO- https://raw.githubusercontent.com/EuriandesJales/linux-bootstrap/main/devbox.sh | sh -s -- --uninstall
+   wget -qO- https://raw.githubusercontent.com/EuriandesJales/KitMagoLinux/main/devbox.sh | sh -s -- --uninstall
    ```
 
 7. **Conferir.** O primeiro comando mostra `ORIGINAL`; o segundo não mostra nada (nenhum pacote seu
