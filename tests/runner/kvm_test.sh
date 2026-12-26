@@ -44,6 +44,22 @@ test_second_run_changes_nothing() {
     saida=$("$RAIZ/bootstrap.sh" --secoes=kvm --yes) || _falha "status $?"
     assert_eq 5 "$(grep -c 'já pronto' <<<"$saida")"
 }
+# A permissão dos controles com o udev de verdade, que os containers não têm.
+test_controllers_permission() {
+    # shellcheck disable=SC2034,SC2317,SC2329  # lidos por secoes/jogos.sh
+    (
+        # shellcheck source=/dev/null
+        . "$RAIZ/bootstrap.sh"
+        le_opcoes --secoes=jogos --yes && confere_maquina && carrega_secoes || exit 1
+        DEVBOX_LOG=$(mktemp)
+        roda_item controles Controles
+        [ -z "$PASSOS_FALHOS" ] || { cat "$DEVBOX_LOG"; exit 1; }
+        roda_item controles Controles | grep -q 'já pronto'
+    ) || _falha "o item falhou"
+    [ -e /dev/uinput ] || { echo "  este kernel não tem o /dev/uinput: só a regra foi conferida"; return 0; }
+    assert_contains "$(udevadm info --query=property --name=/dev/uinput)" ':uaccess:'
+}
+
 # O caminho inteiro do Kali, com um disco vazio no lugar da imagem de 4 GB.
 test_kali_item() {
     local pasta
@@ -70,10 +86,18 @@ test_kali_item() {
     _v start kali || _falha "a VM não ligou"
     assert_eq running "$(_v domstate kali | head -1)"
 }
+test_kali_undo() {
+    _v destroy kali
+    desfazer_do_readme 'VM do Kali' >/tmp/desfaz.sh
+    assert_eq 2 "$(wc -l </tmp/desfaz.sh)"
+    bash -e /tmp/desfaz.sh || _falha "o comando do README falhou"
+    assert_eq '' "$(_v list --all --name | grep kali)"
+    assert_eq '' "$(sudo ls /var/lib/libvirt/images | grep kali)"
+}
 
 falhas=0
 for t in test_prepara_snapper test_kvm_section test_snapshot_pair_created test_network_active test_vm_boots test_second_run_changes_nothing \
-    test_no_new_snapshot_on_second_run test_kali_item test_capture_without_root; do
+    test_no_new_snapshot_on_second_run test_kali_item test_kali_undo test_capture_without_root test_controllers_permission; do
     if ("$t"); then echo "PASS $t"; else echo "FAIL $t"; falhas=$((falhas + 1)); fi
 done
 [ "$falhas" -eq 0 ]

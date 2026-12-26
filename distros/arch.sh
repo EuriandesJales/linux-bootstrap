@@ -8,6 +8,9 @@ AVISO_DISTRO='No Arch, o sistema inteiro é atualizado antes (pacman -Syu).'
 pkg_nome() {
     case "$1" in
         whiptail) echo libnewt ;;
+        gh) echo github-cli ;;
+        gpg) echo gnupg ;;
+        codecs) echo ffmpeg gst-libav gst-plugins-good gst-plugins-bad gst-plugins-ugly ;;
         compiladores) echo base-devel ;;
         wireshark) echo wireshark-qt libcap ;;
         docker) echo docker docker-compose docker-buildx ;;
@@ -18,7 +21,7 @@ pkg_nome() {
         tpm) echo swtpm ;;
         virtualbox) echo virtualbox virtualbox-host-dkms $(_headers_do_kernel) ;;
         libs32) echo lib32-glibc lib32-gcc-libs lib32-libpulse lib32-vulkan-icd-loader ;;
-        git | curl | wget | python | flatpak | zsh | tmux | micro | alacritty | fastfetch | podman | distrobox | 7zip | wine | winetricks) echo "$1" ;;
+        git | curl | wget | python | flatpak | zsh | tmux | micro | alacritty | fastfetch | podman | distrobox | 7zip | wine | winetricks | steam-devices) echo "$1" ;;
         *) return 1 ;;
     esac
 }
@@ -40,6 +43,8 @@ pkg_disponivel() { pacman -Si "$1" >/dev/null 2>&1; }
 # Atualizar só a lista (-Sy) e instalar depois quebra dependências no Arch.
 pkg_lista_atualiza() { _pacman -Syu; }
 pkg_instala() { _pacman -S --needed "$@"; }
+pkg_lista() { pacman -Qq; }
+pkg_remove() { _pacman -Rns "$@"; }
 pkg_simula() { pacman -Sp --print-format '%n' "$@" 2>&1; }
 
 _pacman() {

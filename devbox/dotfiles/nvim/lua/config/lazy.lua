@@ -1,3 +1,5 @@
+-- Copiado de https://github.com/LazyVim/starter (licença Apache 2.0, em LICENSE-LazyVim), como o init.lua.
+-- Mudança: a busca automática por atualizações fica desligada (checker).
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 if not (vim.uv or vim.loop).fs_stat(lazypath) then
   local lazyrepo = "https://github.com/folke/lazy.nvim.git"

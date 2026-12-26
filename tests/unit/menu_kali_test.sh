@@ -41,6 +41,12 @@ test_creates_vm() {
     assert_contains "$(chamadas)" "--name kali"
     assert_contains "$(chamadas)" "--noreboot"
 }
+test_checking_vm_never_asks_for_password() {
+    touch "$HOME/vm"
+    falso sudo 1
+    item_kali_vm_ok || _falha "a VM já existe"
+    assert_eq "" "$(grep '^sudo' "$CHAMADAS")"
+}
 test_not_enough_space() {
     falso df 0 'Filesystem 1024-blocks Used Available Capacity Mounted
 /dev/x 99999999 1 20000000 99% /'

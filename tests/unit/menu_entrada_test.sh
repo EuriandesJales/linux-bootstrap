@@ -4,7 +4,7 @@ secoes_falsas
 test_help_changes_nothing() {
     local s saida
     saida=$(menu --help) || _falha "status $?"
-    for s in base programacao aplicativos jogos kvm virtualbox kali devbox; do assert_contains "$saida" "$s"; done
+    for s in base video programacao aplicativos jogos kvm virtualbox kali devbox; do assert_contains "$saida" "$s"; done
     assert_eq "" "$(chamadas)"
 }
 
@@ -109,4 +109,42 @@ test_kernel_upgraded_during_run_asks_for_reboot() {
     # shellcheck disable=SC2016
     echo 'item_a_base() { rm -r "$MODULOS/$(uname -r)"; return 1; }' >>"$HOME/secoes/base.sh"
     assert_contains "$(menu --secoes=base --yes)" 'Reinicie e rode de novo'
+}
+
+# No terminal, sem --yes: a resposta vem pela entrada padrão.
+_pergunta() { printf '%s\n' "$1" | BOOTSTRAP_TTY=1 menu --secoes="$2" --sem-snapshot; }
+
+test_confirmation_separates_what_is_ready() {
+    touch "$HOME/feito.a_base"
+    local saida
+    saida=$(_pergunta n base) || _falha "status $?"
+    assert_contains "$saida" 'Vou instalar:
+  Item B de base
+'
+    assert_contains "$saida" 'Já prontos, nada muda neles:
+  Item A de base
+'
+    assert_eq "feito.a_base " "$(feitos)"
+    assert_eq "" "$(chamadas)"
+}
+test_confirmation_without_ready_items_is_short() {
+    assert_not_contains "$(_pergunta n base)" 'Já prontos'
+}
+test_confirmed_items_are_installed() {
+    _pergunta s base >/dev/null || _falha "status $?"
+    assert_eq "feito.a_base feito.b_base " "$(feitos)"
+}
+test_everything_ready_asks_nothing() {
+    touch "$HOME/feito.a_base" "$HOME/feito.b_base"
+    local saida
+    saida=$(BOOTSTRAP_TTY=1 menu --secoes=base </dev/null) || _falha "status $?" "$saida"
+    assert_contains "$saida" 'já está pronto'
+    assert_eq "" "$(chamadas)"
+}
+# uv, tldr e ipython ficam em ~/.local/bin, que pode não estar no PATH de quem chama.
+test_confirmation_sees_local_bin() {
+    mkdir -p "$HOME/.local/bin"
+    printf '#!/bin/sh\n' >"$HOME/.local/bin/so-aqui" && chmod +x "$HOME/.local/bin/so-aqui"
+    echo 'item_a_base_ok() { tem so-aqui; }' >>"$HOME/secoes/base.sh"
+    assert_contains "$(_pergunta n base)" 'Já prontos'
 }

@@ -24,7 +24,8 @@ flatpak_nvidia() {
     tem nvidia-smi || return 0
     local versao tipo
     versao=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader 2>/dev/null | head -n 1 | tr -d '[:space:]')
-    [ -n "$versao" ] || return 0
+    # Um driver recém-instalado só responde depois de reiniciar. Até lá, o nvidia-smi escreve um erro.
+    [[ $versao =~ ^[0-9.]+$ ]] || return 0
     for tipo in GL GL32; do
         flatpak_tem "org.freedesktop.Platform.$tipo.nvidia-${versao//./-}" ||
             _flatpak_install "org.freedesktop.Platform.$tipo.nvidia-${versao//./-}" ||
@@ -33,9 +34,16 @@ flatpak_nvidia() {
     anota "Depois de cada atualização do driver NVIDIA, rode: flatpak update"
 }
 
-# item_flatpak NOME ID [COMANDO]: declara o item NOME, que instala o aplicativo ID.
-# Com COMANDO, vale também o programa de outra origem, como o pacote do fabricante.
+# item_flatpak NOME ID [COMANDO...]: declara o item NOME, que instala o aplicativo ID.
+# Com COMANDO, vale também o programa de outra origem, como o pacote da distro ou do fabricante.
 item_flatpak() {
-    FLATPAKS+=("$2")
-    eval "item_$1_ok() { ${3:+tem $3 || }flatpak_tem $2; }; item_$1() { flatpak_instala $2; }"
+    local nome=$1 id=$2
+    shift 2
+    FLATPAKS+=("$id")
+    eval "item_${nome}_ok() { _tem_algum $* || flatpak_tem $id; }; item_$nome() { flatpak_instala $id; }"
+}
+_tem_algum() {
+    local c
+    for c in "$@"; do tem "$c" && return; done
+    return 1
 }

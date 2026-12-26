@@ -51,11 +51,32 @@ test_app_from_other_source_counts_as_ready() {
     item_x_ok || _falha "o de outra origem deveria contar como pronto"
 }
 
-test_existing_chrome_package_is_kept() {
+test_app_accepts_any_of_several_commands() {
+    _flatpak
+    item_flatpak x com.exemplo.App nome-no-ubuntu nome-no-arch
+    assert_status 1 item_x_ok
+    falso nome-no-arch
+    item_x_ok || _falha "o segundo nome também deveria contar"
+}
+
+# Um pacote da distro ou do fabricante não ganha uma cópia em Flatpak.
+test_existing_packages_are_kept() {
     . "$RAIZ/secoes/aplicativos.sh"
     _flatpak
-    falso google-chrome-stable
-    item_chrome_ok || _falha "o pacote do Google deveria contar como pronto"
+    local par
+    for par in chrome:google-chrome-stable brave:brave-browser brave:brave obsidian:obsidian obs:obs \
+        libreoffice:soffice transmission:transmission-gtk transmission:transmission-qt; do
+        falso "${par#*:}"
+        "item_${par%%:*}_ok" || _falha "${par#*:} instalado deveria contar como pronto"
+        rm "$FALSOS/${par#*:}"
+    done
+}
+
+# Cada projeto instala o que é dele: o Mission Center é do rice.
+test_apps_of_other_projects_stay_there() {
+    . "$RAIZ/secoes/aplicativos.sh"
+    . "$RAIZ/secoes/programacao.sh"
+    assert_not_contains "${FLATPAKS[*]}" missioncenter
 }
 
 test_app_failure_is_reported() {
@@ -93,4 +114,14 @@ F
     : >"$CHAMADAS"
     item_fastfetch
     assert_not_contains "$(chamadas)" linux-amd64
+}
+
+# Logo depois de instalar o driver, o nvidia-smi existe, mas só responde quando o computador reiniciar.
+test_driver_waiting_for_reboot_has_no_version_yet() {
+    _flatpak
+    falso nvidia-smi 9 "NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver.
+"
+    flatpak_instala org.videolan.VLC || _falha "status $?"
+    assert_not_contains "$(chamadas)" org.freedesktop.Platform.GL
+    assert_eq 0 ${#AVISOS[@]}
 }

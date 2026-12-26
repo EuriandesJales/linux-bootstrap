@@ -107,3 +107,73 @@ test_existing_wine_is_kept() {
     falso wine
     item_wine_ok || _falha "o WineHQ deveria contar como pronto"
 }
+
+# $HOME/regras: a pasta de regras do udev. $HOME/tags: o que o udev já aplicou ao /dev/uinput.
+_controles() {
+    . "$RAIZ/secoes/jogos.sh"
+    UDEV_REGRAS=("$HOME/regras") UINPUT="$HOME/uinput"
+    mkdir -p "$HOME/regras" && touch "$UINPUT" "$HOME/tags"
+    falso modprobe
+    falso_script udevadm <<'F'
+case "$1" in
+    info) cat "$HOME/tags" ;;
+    trigger) grep -qs uinput "$HOME"/regras/*.rules && echo 'TAGS=:seat:uaccess:' >"$HOME/tags" ;;
+esac
+F
+    instala() {
+        echo "instala $*" >>"$CHAMADAS"
+        echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' >"$HOME/regras/60-steam-input.rules"
+    }
+}
+# A Steam vê o controle, mas sem gravar no /dev/uinput não cria o controle virtual que o jogo enxerga.
+test_controllers_work_without_reboot() {
+    _controles
+    assert_status 1 item_controles_ok
+    item_controles && item_controles_ok || _falha "status $?" "$(chamadas)"
+    assert_contains "$(chamadas)" 'instala steam-devices'
+    assert_contains "$(chamadas)" 'udevadm control --reload'
+    assert_contains "${AVISOS[*]}" 'abra a Steam de novo'
+}
+test_controller_rules_not_applied_yet_are_pending() {
+    _controles
+    instala steam-devices
+    : >"$CHAMADAS"
+    assert_status 1 item_controles_ok
+    item_controles && item_controles_ok || _falha "status $?"
+    assert_not_contains "$(chamadas)" 'instala '
+}
+# O pacote da Valve para Ubuntu já traz as regras e conflita com o steam-devices.
+test_controller_rules_from_other_package_are_kept() {
+    _controles
+    echo 'KERNEL=="uinput", MODE="0660", GROUP="input", TAG+="uaccess"' >"$HOME/regras/60-steam-launcher.rules"
+    echo 'TAGS=:uaccess:' >"$HOME/tags"
+    item_controles_ok || _falha "deveria estar pronto"
+}
+test_commented_controller_rule_does_not_count() {
+    _controles
+    echo '# KERNEL=="uinput", TAG+="uaccess"' >"$HOME/regras/60-x.rules"
+    echo 'TAGS=:uaccess:' >"$HOME/tags"
+    assert_status 1 item_controles_ok
+}
+# Uma regra que só libera o dispositivo para um grupo não atende quem está fora dele.
+test_controller_rule_for_a_group_does_not_count() {
+    _controles
+    echo 'KERNEL=="uinput", MODE="0660", GROUP="input"' >"$HOME/regras/60-x.rules"
+    echo 'TAGS=:uaccess:' >"$HOME/tags"
+    assert_status 1 item_controles_ok
+}
+# Num container não há /dev/uinput nem udev: as regras bastam.
+test_controllers_without_device_need_only_the_rules() {
+    _controles
+    rm "$UINPUT"
+    falso udevadm 1
+    item_controles && item_controles_ok || _falha "status $?"
+}
+test_controllers_on_arch_enable_multilib() {
+    _distro arch
+    _controles
+    PACMAN_CONF="$HOME/pacman.conf"
+    echo '[options]' >"$PACMAN_CONF"
+    item_controles
+    assert_contains "$(cat "$PACMAN_CONF")" '[multilib]'
+}

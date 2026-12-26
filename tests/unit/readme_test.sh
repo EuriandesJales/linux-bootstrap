@@ -22,8 +22,20 @@ test_readme_lists_every_flag_and_section() {
     for x in $(grep -oE '^ +--[a-z-]+' <<<"$ajuda"); do
         grep -qF -- "\`$x" "$RAIZ/README.md" || _falha "o README não explica $x"
     done
-    for x in base programacao aplicativos jogos kvm virtualbox kali devbox; do
+    for x in base video programacao aplicativos jogos kvm virtualbox kali devbox; do
         grep -qF "\`$x\`" "$RAIZ/README.md" || _falha "o README não explica a seção $x"
     done
     assert_file "$RAIZ/docs/teste-menu.md"
+}
+
+# Todo repositório de fora que o menu acrescenta tem, em "Desfazer", o comando que o retira.
+test_readme_undoes_every_repository() {
+    local r repos desfazer
+    desfazer=$(sed -n '/^### Desfazer/,/^## /p' "$RAIZ/README.md")
+    repos=$(grep -ohE '^ *pkg_repo [a-z]+' "$RAIZ"/secoes/*.sh | awk '{ print $2 }')
+    assert_contains "$repos" nvidia
+    for r in $repos; do
+        assert_contains "$desfazer" "\`sudo zypper removerepo $r\`"
+    done
+    assert_contains "$desfazer" "\`flatpak remote-delete --user flathub\`"
 }
